@@ -58,12 +58,14 @@ export async function removeOrderItem(sessionId: string, menuItemId: string): Pr
 
 export async function checkoutSession(
   sessionId: string,
-  paymentMethod: PaymentMethod
+  paymentMethod: PaymentMethod,
+  waiveBlocks = 0
 ): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("checkout_session", {
     p_session_id: sessionId,
     p_payment_method: paymentMethod,
+    p_waive_blocks: waiveBlocks,
   });
   if (error) return { error: error.message };
 

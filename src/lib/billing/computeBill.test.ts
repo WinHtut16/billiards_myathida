@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { computeBill } from "./computeBill";
 
-const settings = { hourly_rate: 6000, min_minutes: 30, increment_minutes: 10 };
+// grace_minutes: 0 keeps these strict-rounding tests asserting the pre-grace
+// behaviour; the grace suite below exercises a non-zero buffer.
+const settings = { hourly_rate: 6000, min_minutes: 30, increment_minutes: 10, grace_minutes: 0 };
 const start = new Date("2026-01-01T10:00:00Z");
 const minutesLater = (m: number) => new Date(start.getTime() + m * 60000);
 
@@ -51,5 +53,59 @@ describe("computeBill — money", () => {
   it("never bills negative time for a clock skew edge case", () => {
     const bill = computeBill(start, minutesLater(-5), [], settings);
     expect(bill.billed_minutes).toBe(30);
+  });
+});
+
+describe("computeBill — grace buffer", () => {
+  const graced = { ...settings, grace_minutes: 5 };
+  const billedAt = (m: number) => computeBill(start, minutesLater(m), [], graced).billed_minutes;
+
+  it("stays at the minimum for a small overrun within grace (32 -> 30)", () => {
+    expect(billedAt(32)).toBe(30);
+  });
+
+  it("stays at the minimum right at the edge of grace (35 -> 30)", () => {
+    expect(billedAt(35)).toBe(30);
+  });
+
+  it("rolls into the next block just past grace (35.5 -> 40)", () => {
+    expect(billedAt(35.5)).toBe(40);
+  });
+
+  it("forgives grace at every boundary, not just the first (45 -> 40)", () => {
+    expect(billedAt(45)).toBe(40);
+  });
+
+  it("rolls the second block just past its grace window (46 -> 50)", () => {
+    expect(billedAt(46)).toBe(50);
+  });
+
+  it("grace_minutes: 0 matches the strict rounding (31 -> 40)", () => {
+    expect(computeBill(start, minutesLater(31), [], settings).billed_minutes).toBe(40);
+  });
+});
+
+describe("computeBill — waivable last block", () => {
+  const graced = { ...settings, grace_minutes: 5 };
+
+  it("exposes the waivable block and its amount when above the minimum", () => {
+    // 35.5 min -> billed 40; waiving drops to 30.
+    const bill = computeBill(start, minutesLater(35.5), [], graced);
+    expect(bill.billed_minutes).toBe(40);
+    expect(bill.waivable_minutes).toBe(10);
+    expect(bill.waive_amount).toBe(1000); // 6000*40/60 - 6000*30/60 = 4000 - 3000
+  });
+
+  it("has nothing to waive when already at the minimum", () => {
+    const bill = computeBill(start, minutesLater(32), [], graced);
+    expect(bill.billed_minutes).toBe(30);
+    expect(bill.waivable_minutes).toBe(0);
+    expect(bill.waive_amount).toBe(0);
+  });
+
+  it("never lets a waive drop below the minimum", () => {
+    // 45 min -> billed 40; waiving drops to 30 (min), not 30-and-below.
+    const bill = computeBill(start, minutesLater(45), [], graced);
+    expect(bill.billed_minutes - bill.waivable_minutes).toBe(30);
   });
 });

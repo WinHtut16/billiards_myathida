@@ -41,6 +41,9 @@ export function ReportsView({
   const timePct = totalRev ? Math.round((timeRev / totalRev) * 100) : 0;
   const fbPct = totalRev ? Math.round((fbRev / totalRev) * 100) : 0;
 
+  const waivedMinutes = sessions.reduce((a, s) => a + (s.waived_minutes ?? 0), 0);
+  const waivedCount = sessions.filter((s) => (s.waived_minutes ?? 0) > 0).length;
+
   const utilMap = new Map<string, { min: number; rev: number }>();
   for (const s of sessions) {
     const entry = utilMap.get(s.table_id) ?? { min: 0, rev: 0 };
@@ -132,6 +135,14 @@ export function ReportsView({
           <div className="h-2.5 bg-[#eef0ec] rounded-md overflow-hidden">
             <div className="h-full rounded-md" style={{ width: `${fbPct}%`, background: "#c69a3a" }} />
           </div>
+          {waivedMinutes > 0 && (
+            <div className="flex justify-between text-[12px] mt-3.5 pt-3 border-t border-[#f1efe8] text-muted-foreground">
+              <span>{t("waived")}</span>
+              <span className="font-mono">
+                {waivedMinutes} {t("min_short")} · {waivedCount}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="flex-1 basis-[300px] bg-card border border-border rounded-[14px] p-4.5">

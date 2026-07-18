@@ -32,6 +32,7 @@ export type AppSettings = {
   hourly_rate: number;
   min_minutes: number;
   increment_minutes: number;
+  grace_minutes: number;
 };
 
 export type MenuCategory = {
@@ -59,6 +60,7 @@ export type Session = {
   ended_at: string | null;
   status: SessionStatus;
   billed_minutes: number | null;
+  waived_minutes: number;
   time_charge: number | null;
   food_total: number;
   total: number | null;
@@ -107,7 +109,7 @@ export type Database = {
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
     Views: {};
     Functions: {
-      checkout_session: { Args: { p_session_id: string; p_payment_method: PaymentMethod }; Returns: Session };
+      checkout_session: { Args: { p_session_id: string; p_payment_method: PaymentMethod; p_waive_blocks?: number }; Returns: Session };
       add_order_item: { Args: { p_session_id: string; p_menu_item_id: string; p_qty?: number }; Returns: OrderItem };
       remove_order_item: { Args: { p_session_id: string; p_menu_item_id: string; p_qty?: number }; Returns: void };
       adjust_stock: { Args: { p_menu_item_id: string; p_delta: number; p_reason?: "restock" | "adjustment" }; Returns: MenuItem };

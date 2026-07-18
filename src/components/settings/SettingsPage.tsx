@@ -103,7 +103,14 @@ export function SettingsPage({ settings, tables }: { settings: AppSettings; tabl
               </Label>
               <Input id="increment_minutes" name="increment_minutes" type="number" min={0} defaultValue={settings.increment_minutes} className="font-mono" />
             </div>
+            <div>
+              <Label htmlFor="grace_minutes" className="mb-1.5 text-[13px] font-semibold text-[#4a4d44]">
+                {t("set_grace")}
+              </Label>
+              <Input id="grace_minutes" name="grace_minutes" type="number" min={0} defaultValue={settings.grace_minutes} className="font-mono" />
+            </div>
           </div>
+          <div className="text-[12.5px] text-muted-foreground mt-3">{t("set_grace_hint")}</div>
         </div>
 
         {state.error && <div className="text-sm text-destructive mt-2">{state.error}</div>}

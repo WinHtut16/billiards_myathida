@@ -51,6 +51,11 @@ export function SessionDetail({
     [session, now, settings]
   );
 
+  // Inside the free buffer when elapsed has run past the currently-billed
+  // minutes — those extra minutes aren't charged until grace expires.
+  const elapsedMin = (now - new Date(session.started_at).getTime()) / 60000;
+  const inGrace = elapsedMin > bill.billed_minutes;
+
   const stockById = useMemo(() => new Map(items.map((i) => [i.id, i.stock_qty])), [items]);
   const pickItems = items.filter((i) => i.is_active && i.category_id === activeCat);
 
@@ -107,6 +112,12 @@ export function SessionDetail({
                 </div>
               </div>
             </div>
+            {inGrace && (
+              <div className="mt-3 inline-flex items-center gap-1.5 bg-white/12 rounded-full px-2.5 py-1 text-[11.5px] font-semibold text-[#bfe6cd]">
+                <span className="w-[6px] h-[6px] rounded-full bg-[#7ee0a6]" />
+                {t("within_grace")}
+              </div>
+            )}
           </div>
 
           <div className="bg-card border border-border rounded-2xl p-4.5">
@@ -233,6 +244,8 @@ export function SessionDetail({
         timeCharge={bill.time_charge}
         foodTotal={bill.food_total}
         total={bill.total}
+        waivableMin={bill.waivable_minutes}
+        waiveAmount={bill.waive_amount}
         onPaid={() => router.push("/dashboard")}
       />
     </div>

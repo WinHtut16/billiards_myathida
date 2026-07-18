@@ -12,8 +12,12 @@ export async function updateSettings(formData: FormData): Promise<ActionResult> 
   const hourlyRate = Number(formData.get("hourly_rate"));
   const minMinutes = Number(formData.get("min_minutes"));
   const incrementMinutes = Number(formData.get("increment_minutes"));
+  const graceMinutes = Number(formData.get("grace_minutes"));
 
-  if (!businessName || [hourlyRate, minMinutes, incrementMinutes].some((n) => !Number.isFinite(n) || n < 0)) {
+  if (
+    !businessName ||
+    [hourlyRate, minMinutes, incrementMinutes, graceMinutes].some((n) => !Number.isFinite(n) || n < 0)
+  ) {
     return { error: "Please fill in all fields with valid numbers." };
   }
 
@@ -25,6 +29,7 @@ export async function updateSettings(formData: FormData): Promise<ActionResult> 
       hourly_rate: hourlyRate,
       min_minutes: minMinutes,
       increment_minutes: incrementMinutes,
+      grace_minutes: graceMinutes,
     })
     .eq("id", true);
 

@@ -34,6 +34,8 @@ export function CheckoutModal({
   timeCharge,
   foodTotal,
   total,
+  waivableMin,
+  waiveAmount,
   onPaid,
 }: {
   open: boolean;
@@ -44,20 +46,29 @@ export function CheckoutModal({
   timeCharge: number;
   foodTotal: number;
   total: number;
+  waivableMin: number;
+  waiveAmount: number;
   onPaid: () => void;
 }) {
   const { t, lang } = useLang();
   const [method, setMethod] = useState<PaymentMethod>("cash");
+  const [waive, setWaive] = useState(false);
   const [pending, startTransition] = useTransition();
+
+  const canWaive = waivableMin > 0;
+  const effectiveWaive = canWaive && waive;
+  const shownBilledMin = effectiveWaive ? billedMin - waivableMin : billedMin;
+  const shownTimeCharge = effectiveWaive ? timeCharge - waiveAmount : timeCharge;
+  const shownTotal = effectiveWaive ? total - waiveAmount : total;
 
   function confirm() {
     startTransition(async () => {
-      const result = await checkoutSession(sessionId, method);
+      const result = await checkoutSession(sessionId, method, effectiveWaive ? 1 : 0);
       if (result.error) {
         toast.error(result.error);
         return;
       }
-      toast.success(`${t("toast_paid")} · ${formatMoney(total, lang)}`);
+      toast.success(`${t("toast_paid")} · ${formatMoney(shownTotal, lang)}`);
       onOpenChange(false);
       onPaid();
     });
@@ -69,24 +80,49 @@ export function CheckoutModal({
         <DialogHeader>
           <DialogTitle>{t("pay_title")}</DialogTitle>
           <DialogDescription>
-            {tableName} · {billedMin} {t("min_short")}
+            {tableName} · {shownBilledMin} {t("min_short")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="bg-background rounded-xl p-3.5 px-4">
           <div className="flex justify-between text-[13px] mb-1.5">
-            <span className="text-muted-foreground">{t("time_charge")}</span>
-            <span className="font-semibold font-mono">{formatMoney(timeCharge, lang)}</span>
+            <span className="text-muted-foreground">
+              {t("time_charge")} · {shownBilledMin} {t("min_short")}
+            </span>
+            <span className="font-semibold font-mono">{formatMoney(shownTimeCharge, lang)}</span>
           </div>
+          {effectiveWaive && (
+            <div className="flex justify-between text-[13px] mb-1.5">
+              <span className="text-primary">
+                {t("waived")} · {waivableMin} {t("min_short")}
+              </span>
+              <span className="font-semibold font-mono text-primary">−{formatMoney(waiveAmount, lang)}</span>
+            </div>
+          )}
           <div className="flex justify-between text-[13px] mb-2.5">
             <span className="text-muted-foreground">{t("food_total")}</span>
             <span className="font-semibold font-mono">{formatMoney(foodTotal, lang)}</span>
           </div>
           <div className="flex justify-between items-center border-t border-border pt-2.5">
             <span className="text-[15px] font-bold">{t("amount_due")}</span>
-            <span className="text-[23px] font-bold font-mono text-primary">{formatMoney(total, lang)}</span>
+            <span className="text-[23px] font-bold font-mono text-primary">{formatMoney(shownTotal, lang)}</span>
           </div>
         </div>
+
+        {canWaive && (
+          <label className="flex items-center gap-2.5 cursor-pointer select-none rounded-xl border border-border bg-card p-3 px-3.5">
+            <input
+              type="checkbox"
+              checked={waive}
+              onChange={(e) => setWaive(e.target.checked)}
+              className="w-4 h-4 accent-primary cursor-pointer"
+            />
+            <span className="flex-1 text-[13px] font-semibold text-[#4a4d44]">{t("waive_block")}</span>
+            <span className={cn("text-[13px] font-semibold font-mono", waive ? "text-primary" : "text-muted-foreground")}>
+              −{formatMoney(waiveAmount, lang)}
+            </span>
+          </label>
+        )}
 
         <div className="text-[13px] font-semibold text-[#4a4d44] mt-1">{t("pay_method")}</div>
         <div className="grid grid-cols-2 gap-2.5">

@@ -13,7 +13,10 @@ export async function getSettings(): Promise<AppSettings> {
       hourly_rate: 5000,
       min_minutes: 30,
       increment_minutes: 10,
+      grace_minutes: 5,
     };
   }
-  return data;
+  // Defensive default so a DB that hasn't yet run the grace migration doesn't
+  // feed `undefined` into computeBill (which would produce NaN estimates).
+  return { ...data, grace_minutes: data.grace_minutes ?? 5 };
 }
