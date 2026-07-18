@@ -5,7 +5,7 @@ export async function getMenu(): Promise<{ categories: MenuCategory[]; items: Me
   const supabase = await createClient();
   const [{ data: categories }, { data: items }] = await Promise.all([
     supabase.from("menu_categories").select("*").order("display_order"),
-    supabase.from("menu_items").select("*").order("name_en"),
+    supabase.from("menu_items").select("*").eq("is_active", true).order("name_en"),
   ]);
   return { categories: categories ?? [], items: items ?? [] };
 }

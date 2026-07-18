@@ -4,27 +4,10 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { isValidMyanmarPhone, normalizePhone, phoneToEmail } from "@/lib/phone";
+import { requireSuperadmin } from "@/lib/auth/guards";
 
 export interface ActionResult {
   error?: string;
-}
-
-/**
- * Admin creation/reset/toggle use the service-role client, which bypasses
- * RLS — so authorization has to be checked here in code rather than left
- * to Postgres.
- */
-async function requireSuperadmin(): Promise<ActionResult & { userId?: string }> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Not signed in." };
-
-  const { data: admin } = await supabase.from("admins").select("role").eq("id", user.id).single();
-  if (admin?.role !== "superadmin") return { error: "Only superadmins can do this." };
-
-  return { userId: user.id };
 }
 
 export async function createAdmin(formData: FormData): Promise<ActionResult & { tempPassword?: string }> {
@@ -77,12 +60,22 @@ export async function resetAdminPassword(adminId: string, newPassword: string): 
   return {};
 }
 
-export async function toggleAdminActive(adminId: string, isActive: boolean): Promise<ActionResult> {
+/**
+ * "Delete" is a soft-delete: `admins.id` cascades from `auth.users` and
+ * `sessions.opened_by` is a non-null FK to `admins(id)`, so hard-deleting the
+ * row (or the Auth user, which would cascade) fails once the admin has ever
+ * opened a session. Deactivating + hiding from the list (getAdmins filters
+ * is_active) achieves the same effect — the admin can never sign back in
+ * (blocked in `(app)/layout.tsx`) — while keeping history intact. Phone is
+ * cleared so the number can be reused for a new admin.
+ */
+export async function deleteAdmin(adminId: string): Promise<ActionResult> {
   const guard = await requireSuperadmin();
   if (guard.error) return guard;
+  if (guard.userId === adminId) return { error: "You can't delete your own account." };
 
   const service = createServiceClient();
-  const { error } = await service.from("admins").update({ is_active: isActive }).eq("id", adminId);
+  const { error } = await service.from("admins").update({ is_active: false, phone: null }).eq("id", adminId);
   if (error) return { error: error.message };
 
   revalidatePath("/admins");

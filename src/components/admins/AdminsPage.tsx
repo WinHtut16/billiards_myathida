@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, KeyRound } from "lucide-react";
+import { Plus, KeyRound, Trash2 } from "lucide-react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
-import { toggleAdminActive } from "@/app/actions/admins";
+import { deleteAdmin } from "@/app/actions/admins";
 import { Button } from "@/components/ui/button";
 import { CreateAdminModal } from "@/components/admins/CreateAdminModal";
 import { ResetAdminPasswordModal } from "@/components/admins/ResetAdminPasswordModal";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
 import type { Admin } from "@/lib/types/database";
 
@@ -21,14 +22,16 @@ export function AdminsPage({ admins, currentAdminId }: { admins: Admin[]; curren
   const router = useRouter();
   const [createOpen, setCreateOpen] = useState(false);
   const [resetTarget, setResetTarget] = useState<Admin | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [deleteTarget, setDeleteTarget] = useState<Admin | null>(null);
 
-  function handleToggle(id: string, nextActive: boolean) {
-    startTransition(async () => {
-      const result = await toggleAdminActive(id, nextActive);
-      if (result.error) toast.error(result.error);
-      else router.refresh();
-    });
+  async function handleDelete() {
+    if (!deleteTarget) return {};
+    const result = await deleteAdmin(deleteTarget.id);
+    if (!result.error) {
+      toast.success(t("toast_deleted"));
+      router.refresh();
+    }
+    return result;
   }
 
   return (
@@ -65,19 +68,10 @@ export function AdminsPage({ admins, currentAdminId }: { admins: Admin[]; curren
               >
                 {isSup ? t("adm_super") : t("adm_admin")}
               </span>
-              <span
-                className={cn(
-                  "text-[11.5px] font-semibold px-2.5 py-1 rounded-full flex-none",
-                  a.is_active ? "bg-secondary text-primary" : "bg-[#f6e0dc] text-destructive"
-                )}
-              >
-                {a.is_active ? t("adm_active") : t("adm_disabled")}
-              </span>
               <div className="flex gap-1.5 flex-none">
                 {!isSelf && (
                   <button
                     onClick={() => setResetTarget(a)}
-                    disabled={pending}
                     className="inline-flex items-center gap-1.5 h-[34px] px-2.5 rounded-[9px] border border-[#cfe0d6] bg-secondary text-primary text-[12.5px] font-semibold cursor-pointer"
                   >
                     <KeyRound size={14} />
@@ -86,14 +80,11 @@ export function AdminsPage({ admins, currentAdminId }: { admins: Admin[]; curren
                 )}
                 {!isSelf && (
                   <button
-                    onClick={() => handleToggle(a.id, !a.is_active)}
-                    disabled={pending}
-                    className={cn(
-                      "h-[34px] px-3 rounded-[9px] border text-[12.5px] font-semibold cursor-pointer",
-                      a.is_active ? "border-[#e7cfc9] bg-[#fbeeec] text-destructive" : "border-[#cfe0d6] bg-secondary text-primary"
-                    )}
+                    onClick={() => setDeleteTarget(a)}
+                    className="inline-flex items-center gap-1.5 h-[34px] px-2.5 rounded-[9px] border border-[#e7cfc9] bg-[#fbeeec] text-destructive text-[12.5px] font-semibold cursor-pointer"
                   >
-                    {a.is_active ? t("adm_disable") : t("adm_enable")}
+                    <Trash2 size={14} />
+                    {t("delete")}
                   </button>
                 )}
               </div>
@@ -109,6 +100,16 @@ export function AdminsPage({ admins, currentAdminId }: { admins: Admin[]; curren
           onOpenChange={(open) => !open && setResetTarget(null)}
           adminId={resetTarget.id}
           adminName={resetTarget.full_name}
+        />
+      )}
+      {deleteTarget && (
+        <ConfirmDialog
+          open={!!deleteTarget}
+          onOpenChange={(open) => !open && setDeleteTarget(null)}
+          title={t("delete_admin_title")}
+          description={t("delete_admin_desc").replace("{name}", deleteTarget.full_name)}
+          confirmLabel={t("delete")}
+          onConfirm={handleDelete}
         />
       )}
     </div>

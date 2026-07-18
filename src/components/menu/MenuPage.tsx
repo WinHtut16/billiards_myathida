@@ -3,21 +3,43 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Minus, RefreshCw } from "lucide-react";
+import { Plus, Minus, RefreshCw, Pencil, Trash2 } from "lucide-react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { formatMoney } from "@/lib/format";
-import { adjustStock, restockItem } from "@/app/actions/menu";
+import { adjustStock, restockItem, deleteMenuItem } from "@/app/actions/menu";
 import { Button } from "@/components/ui/button";
 import { AddItemModal } from "@/components/menu/AddItemModal";
+import { EditItemModal } from "@/components/menu/EditItemModal";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
 import type { MenuCategory, MenuItem } from "@/lib/types/database";
 
-export function MenuPage({ categories, items }: { categories: MenuCategory[]; items: MenuItem[] }) {
+export function MenuPage({
+  categories,
+  items,
+  isSuperadmin,
+}: {
+  categories: MenuCategory[];
+  items: MenuItem[];
+  isSuperadmin: boolean;
+}) {
   const { t, lang } = useLang();
   const router = useRouter();
   const [activeCat, setActiveCat] = useState<string>("all");
   const [addOpen, setAddOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<MenuItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<MenuItem | null>(null);
   const [pending, startTransition] = useTransition();
+
+  async function handleDelete() {
+    if (!deleteTarget) return {};
+    const result = await deleteMenuItem(deleteTarget.id);
+    if (!result.error) {
+      toast.success(t("toast_deleted"));
+      router.refresh();
+    }
+    return result;
+  }
 
   const categoryName = (id: string) => {
     const c = categories.find((x) => x.id === id);
@@ -132,6 +154,22 @@ export function MenuPage({ categories, items }: { categories: MenuCategory[]; it
                   <RefreshCw size={14} />
                   {t("restock")}
                 </button>
+                {isSuperadmin && (
+                  <button
+                    onClick={() => setEditTarget(item)}
+                    className="w-[34px] h-[34px] rounded-[9px] border border-border bg-card inline-flex items-center justify-center cursor-pointer"
+                  >
+                    <Pencil size={15} />
+                  </button>
+                )}
+                {isSuperadmin && (
+                  <button
+                    onClick={() => setDeleteTarget(item)}
+                    className="w-[34px] h-[34px] rounded-[9px] border border-[#e7cfc9] bg-[#fbeeec] text-destructive inline-flex items-center justify-center cursor-pointer"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                )}
               </div>
             </div>
           );
@@ -144,6 +182,24 @@ export function MenuPage({ categories, items }: { categories: MenuCategory[]; it
         categories={categories}
         defaultCategoryId={activeCat === "all" ? categories[0]?.id ?? "" : activeCat}
       />
+      {editTarget && (
+        <EditItemModal
+          open={!!editTarget}
+          onOpenChange={(open) => !open && setEditTarget(null)}
+          categories={categories}
+          item={editTarget}
+        />
+      )}
+      {deleteTarget && (
+        <ConfirmDialog
+          open={!!deleteTarget}
+          onOpenChange={(open) => !open && setDeleteTarget(null)}
+          title={t("delete_item_title")}
+          description={t("delete_item_desc").replace("{name}", lang === "en" ? deleteTarget.name_en : deleteTarget.name_my)}
+          confirmLabel={t("delete")}
+          onConfirm={handleDelete}
+        />
+      )}
     </div>
   );
 }
