@@ -24,9 +24,9 @@ export function LoginForm() {
       <form action={formAction} className="flex flex-col gap-4">
         <div>
           <Label htmlFor="email" className="mb-1.5 text-[13px] font-semibold text-[#4a4d44]">
-            {t("email")}
+            {t("email_or_phone")}
           </Label>
-          <Input id="email" name="email" type="email" required autoComplete="email" className="h-auto py-3.5" />
+          <Input id="email" name="email" type="text" required autoComplete="username" className="h-auto py-3.5" />
         </div>
         <div>
           <div className="flex justify-between items-center mb-1.5">

@@ -3,11 +3,12 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, ArrowUp } from "lucide-react";
+import { Plus, KeyRound } from "lucide-react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
-import { promoteAdmin, toggleAdminActive } from "@/app/actions/admins";
+import { toggleAdminActive } from "@/app/actions/admins";
 import { Button } from "@/components/ui/button";
 import { CreateAdminModal } from "@/components/admins/CreateAdminModal";
+import { ResetAdminPasswordModal } from "@/components/admins/ResetAdminPasswordModal";
 import { cn } from "@/lib/utils";
 import type { Admin } from "@/lib/types/database";
 
@@ -19,15 +20,8 @@ export function AdminsPage({ admins, currentAdminId }: { admins: Admin[]; curren
   const { t } = useLang();
   const router = useRouter();
   const [createOpen, setCreateOpen] = useState(false);
+  const [resetTarget, setResetTarget] = useState<Admin | null>(null);
   const [pending, startTransition] = useTransition();
-
-  function handlePromote(id: string) {
-    startTransition(async () => {
-      const result = await promoteAdmin(id);
-      if (result.error) toast.error(result.error);
-      else router.refresh();
-    });
-  }
 
   function handleToggle(id: string, nextActive: boolean) {
     startTransition(async () => {
@@ -61,6 +55,7 @@ export function AdminsPage({ admins, currentAdminId }: { admins: Admin[]; curren
               </span>
               <div className="flex-1 basis-[150px] min-w-0">
                 <div className="text-[15px] font-semibold">{a.full_name}</div>
+                {a.phone && <div className="text-[11.5px] text-muted-foreground font-mono">{a.phone}</div>}
               </div>
               <span
                 className={cn(
@@ -79,14 +74,14 @@ export function AdminsPage({ admins, currentAdminId }: { admins: Admin[]; curren
                 {a.is_active ? t("adm_active") : t("adm_disabled")}
               </span>
               <div className="flex gap-1.5 flex-none">
-                {!isSup && (
+                {!isSelf && (
                   <button
-                    onClick={() => handlePromote(a.id)}
+                    onClick={() => setResetTarget(a)}
                     disabled={pending}
                     className="inline-flex items-center gap-1.5 h-[34px] px-2.5 rounded-[9px] border border-[#cfe0d6] bg-secondary text-primary text-[12.5px] font-semibold cursor-pointer"
                   >
-                    <ArrowUp size={14} />
-                    {t("adm_promote")}
+                    <KeyRound size={14} />
+                    {t("reset_password")}
                   </button>
                 )}
                 {!isSelf && (
@@ -108,6 +103,14 @@ export function AdminsPage({ admins, currentAdminId }: { admins: Admin[]; curren
       </div>
 
       <CreateAdminModal open={createOpen} onOpenChange={setCreateOpen} />
+      {resetTarget && (
+        <ResetAdminPasswordModal
+          open={!!resetTarget}
+          onOpenChange={(open) => !open && setResetTarget(null)}
+          adminId={resetTarget.id}
+          adminName={resetTarget.full_name}
+        />
+      )}
     </div>
   );
 }

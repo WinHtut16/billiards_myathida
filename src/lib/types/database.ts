@@ -11,6 +11,7 @@ export type StockReason = "sale" | "restock" | "adjustment";
 export type Admin = {
   id: string;
   full_name: string;
+  phone: string | null;
   role: Role;
   preferred_lang: Lang;
   is_active: boolean;
@@ -114,6 +115,7 @@ export type Database = {
       remove_order_item: { Args: { p_session_id: string; p_menu_item_id: string; p_qty?: number }; Returns: void };
       adjust_stock: { Args: { p_menu_item_id: string; p_delta: number; p_reason?: "restock" | "adjustment" }; Returns: MenuItem };
       set_preferred_lang: { Args: { lang: Lang }; Returns: void };
+      update_own_profile: { Args: { p_full_name: string; p_phone: string | null }; Returns: void };
     };
   };
 };

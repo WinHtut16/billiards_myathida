@@ -61,6 +61,7 @@ export function AppShell({
     "/reports": t("nav_reports"),
     "/admins": t("nav_admins"),
     "/settings": t("nav_settings"),
+    "/account": t("nav_account"),
   };
   const isSessionRoute = pathname.startsWith("/session");
   const pageTitle = isSessionRoute ? "" : titleMap[pathname] ?? "";
@@ -97,15 +98,17 @@ export function AppShell({
         <div className="flex-1" />
         <LangToggleButton variant="block" className="mb-2.5" />
         <div className="flex items-center gap-2.5 p-2.5 border-t border-[#eeece5] mt-0.5">
-          <span className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[13px] font-semibold flex-none">
-            {initials(fullName)}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-[13.5px] font-semibold truncate">{fullName}</div>
-            <div className="text-[11.5px] text-muted-foreground">
-              {role === "superadmin" ? t("adm_super") : t("adm_admin")}
+          <Link href="/account" className="flex items-center gap-2.5 min-w-0 flex-1">
+            <span className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[13px] font-semibold flex-none">
+              {initials(fullName)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[13.5px] font-semibold truncate">{fullName}</div>
+              <div className="text-[11.5px] text-muted-foreground">
+                {role === "superadmin" ? t("adm_super") : t("adm_admin")}
+              </div>
             </div>
-          </div>
+          </Link>
           <form action={logout}>
             <button title={t("logout")} className="bg-transparent border-none cursor-pointer text-muted-foreground p-1.5 inline-flex">
               <LogOut size={19} />
@@ -132,9 +135,12 @@ export function AppShell({
           <div className="md:hidden">
             <LangToggleButton variant="compact" />
           </div>
-          <span className="w-[38px] h-[38px] rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[13px] font-semibold flex-none">
+          <Link
+            href="/account"
+            className="w-[38px] h-[38px] rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[13px] font-semibold flex-none"
+          >
             {initials(fullName)}
-          </span>
+          </Link>
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 md:p-[26px_30px]">
