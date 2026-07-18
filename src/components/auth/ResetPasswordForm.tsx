@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { updatePassword, type ActionResult } from "@/app/actions/auth";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 
 export function ResetPasswordForm() {
@@ -24,13 +24,13 @@ export function ResetPasswordForm() {
           <Label htmlFor="password" className="mb-1.5 text-[13px] font-semibold text-[#4a4d44]">
             {t("new_password")}
           </Label>
-          <Input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" className="h-auto py-3.5" />
+          <PasswordInput id="password" name="password" required minLength={8} autoComplete="new-password" className="h-auto py-3.5" />
         </div>
         <div>
           <Label htmlFor="confirm" className="mb-1.5 text-[13px] font-semibold text-[#4a4d44]">
             {t("confirm_password")}
           </Label>
-          <Input id="confirm" name="confirm" type="password" required minLength={8} autoComplete="new-password" className="h-auto py-3.5" />
+          <PasswordInput id="confirm" name="confirm" required minLength={8} autoComplete="new-password" className="h-auto py-3.5" />
         </div>
 
         {state.error && <div className="text-sm text-destructive">{state.error}</div>}

@@ -6,6 +6,7 @@ import { login, type ActionResult } from "@/app/actions/auth";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 
 export function LoginForm() {
@@ -36,7 +37,7 @@ export function LoginForm() {
               {t("forgot")}
             </Link>
           </div>
-          <Input id="password" name="password" type="password" required autoComplete="current-password" className="h-auto py-3.5" />
+          <PasswordInput id="password" name="password" required autoComplete="current-password" className="h-auto py-3.5" />
         </div>
 
         {state.error && <div className="text-sm text-destructive">{state.error}</div>}

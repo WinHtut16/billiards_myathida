@@ -28,6 +28,8 @@ export const dictionary = {
     confirm_password: "Confirm password",
     reset_save: "Save password",
     passwords_no_match: "Passwords don't match",
+    show_password: "Show password",
+    hide_password: "Hide password",
 
     nav_dashboard: "Tables",
     nav_menu: "Menu & Stock",
@@ -155,6 +157,8 @@ export const dictionary = {
     confirm_password: "စကားဝှက် အတည်ပြုရန်",
     reset_save: "စကားဝှက် သိမ်းရန်",
     passwords_no_match: "စကားဝှက်များ မတူညီပါ",
+    show_password: "စကားဝှက် ပြရန်",
+    hide_password: "စကားဝှက် ဖျောက်ရန်",
 
     nav_dashboard: "စားပွဲများ",
     nav_menu: "မီနူး & လက်ကျန်",
