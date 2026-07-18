@@ -1,0 +1,117 @@
+export type Role = "superadmin" | "admin";
+export type Lang = "en" | "my";
+export type SessionStatus = "active" | "closed";
+export type PaymentMethod = "cash" | "kbzpay" | "wave" | "other";
+export type StockReason = "sale" | "restock" | "adjustment";
+
+// Plain `type` object literals (not `interface`) — interfaces don't satisfy
+// the `extends Record<string, unknown>` constraint Supabase's generic
+// client typing relies on, which silently collapses Row/Insert types to
+// `never` everywhere they're used.
+export type Admin = {
+  id: string;
+  full_name: string;
+  role: Role;
+  preferred_lang: Lang;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type PoolTable = {
+  id: string;
+  name: string;
+  display_order: number;
+  is_active: boolean;
+};
+
+export type AppSettings = {
+  id: true;
+  business_name: string;
+  currency: string;
+  hourly_rate: number;
+  min_minutes: number;
+  increment_minutes: number;
+};
+
+export type MenuCategory = {
+  id: string;
+  name_en: string;
+  name_my: string;
+  display_order: number;
+};
+
+export type MenuItem = {
+  id: string;
+  category_id: string;
+  name_en: string;
+  name_my: string;
+  price: number;
+  stock_qty: number;
+  low_stock_threshold: number;
+  is_active: boolean;
+};
+
+export type Session = {
+  id: string;
+  table_id: string;
+  started_at: string;
+  ended_at: string | null;
+  status: SessionStatus;
+  billed_minutes: number | null;
+  time_charge: number | null;
+  food_total: number;
+  total: number | null;
+  payment_method: PaymentMethod | null;
+  paid_at: string | null;
+  opened_by: string;
+  closed_by: string | null;
+};
+
+export type OrderItem = {
+  id: string;
+  session_id: string;
+  menu_item_id: string;
+  name_en: string;
+  name_my: string;
+  unit_price: number;
+  qty: number;
+  line_total: number;
+  created_at: string;
+};
+
+export type StockMovement = {
+  id: string;
+  menu_item_id: string;
+  change: number;
+  reason: StockReason;
+  session_id: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+type NoRelationships = { Relationships: [] };
+
+export type Database = {
+  public: {
+    Tables: {
+      admins: { Row: Admin; Insert: Partial<Admin> & { id: string; full_name: string; role: Role }; Update: Partial<Admin> } & NoRelationships;
+      pool_tables: { Row: PoolTable; Insert: Partial<PoolTable> & { name: string }; Update: Partial<PoolTable> } & NoRelationships;
+      app_settings: { Row: AppSettings; Insert: Partial<AppSettings>; Update: Partial<AppSettings> } & NoRelationships;
+      menu_categories: { Row: MenuCategory; Insert: Partial<MenuCategory> & { name_en: string; name_my: string }; Update: Partial<MenuCategory> } & NoRelationships;
+      menu_items: { Row: MenuItem; Insert: Partial<MenuItem> & { category_id: string; name_en: string; name_my: string; price: number }; Update: Partial<MenuItem> } & NoRelationships;
+      sessions: { Row: Session; Insert: Partial<Session> & { table_id: string; opened_by: string }; Update: Partial<Session> } & NoRelationships;
+      order_items: { Row: OrderItem; Insert: Partial<OrderItem> & { session_id: string; menu_item_id: string; name_en: string; name_my: string; unit_price: number; qty: number }; Update: Partial<OrderItem> } & NoRelationships;
+      stock_movements: { Row: StockMovement; Insert: Partial<StockMovement> & { menu_item_id: string; change: number; reason: StockReason }; Update: Partial<StockMovement> } & NoRelationships;
+    };
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+    Views: {};
+    Functions: {
+      checkout_session: { Args: { p_session_id: string; p_payment_method: PaymentMethod }; Returns: Session };
+      add_order_item: { Args: { p_session_id: string; p_menu_item_id: string; p_qty?: number }; Returns: OrderItem };
+      remove_order_item: { Args: { p_session_id: string; p_menu_item_id: string; p_qty?: number }; Returns: void };
+      adjust_stock: { Args: { p_menu_item_id: string; p_delta: number; p_reason?: "restock" | "adjustment" }; Returns: MenuItem };
+      set_preferred_lang: { Args: { lang: Lang }; Returns: void };
+    };
+  };
+};

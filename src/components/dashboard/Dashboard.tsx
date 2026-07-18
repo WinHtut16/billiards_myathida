@@ -1,0 +1,95 @@
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { useLang } from "@/lib/i18n/LanguageProvider";
+import { useRealtimeRefresh } from "@/lib/supabase/useRealtimeRefresh";
+import { computeBill } from "@/lib/billing/computeBill";
+import { formatMoney } from "@/lib/format";
+import { startSession } from "@/app/actions/sessions";
+import { TableCard } from "@/components/dashboard/TableCard";
+import type { AppSettings, OrderItem, PoolTable, Session } from "@/lib/types/database";
+
+type ActiveSession = Session & { order_items: OrderItem[] };
+
+export function Dashboard({
+  tables,
+  activeSessions,
+  settings,
+  todayRevenue,
+}: {
+  tables: PoolTable[];
+  activeSessions: ActiveSession[];
+  settings: AppSettings;
+  todayRevenue: number;
+}) {
+  const { t, lang } = useLang();
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [now, setNow] = useState(() => Date.now());
+
+  useRealtimeRefresh([{ table: "sessions" }, { table: "order_items" }]);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const sessionByTable = new Map(activeSessions.map((s) => [s.table_id, s]));
+  const activeCount = tables.filter((t) => sessionByTable.has(t.id)).length;
+  const freeCount = tables.length - activeCount;
+
+  function handleStart(tableId: string) {
+    startTransition(async () => {
+      const result = await startSession(tableId);
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(t("toast_started"));
+      router.push(`/session/${result.sessionId}`);
+    });
+  }
+
+  return (
+    <div className="max-w-[1120px] mx-auto animate-in fade-in slide-in-from-bottom-2 duration-300">
+      <div className="flex flex-wrap gap-3 items-center mb-5">
+        <div className="flex items-center gap-2.5 bg-card border border-border rounded-xl px-4 py-3">
+          <span className="text-[26px] font-bold font-mono text-primary">{activeCount}</span>
+          <span className="text-[13px] text-muted-foreground leading-tight">{t("dash_active")}</span>
+        </div>
+        <div className="flex items-center gap-2.5 bg-card border border-border rounded-xl px-4 py-3">
+          <span className="text-[26px] font-bold font-mono">{freeCount}</span>
+          <span className="text-[13px] text-muted-foreground leading-tight">{t("dash_free")}</span>
+        </div>
+        <div className="flex-1" />
+        <div className="flex items-center gap-2 bg-secondary rounded-xl px-4 py-3">
+          <span className="text-[12.5px] text-[#5a6b60]">{t("dash_today_rev")}</span>
+          <span className="text-base font-bold font-mono text-primary">{formatMoney(todayRevenue, lang)}</span>
+        </div>
+      </div>
+
+      <div className="grid gap-3.5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(258px, 1fr))" }}>
+        {tables.map((table) => {
+          const session = sessionByTable.get(table.id);
+          const bill = session ? computeBill(session.started_at, now, session.order_items, settings) : null;
+          const orderCount = session?.order_items.reduce((sum, l) => sum + l.qty, 0) ?? 0;
+
+          return (
+            <TableCard
+              key={table.id}
+              table={table}
+              session={session}
+              elapsedMs={session ? now - new Date(session.started_at).getTime() : 0}
+              estimate={bill ? formatMoney(bill.total, lang) : ""}
+              orderCount={orderCount}
+              onStart={() => handleStart(table.id)}
+              onOpen={() => router.push(`/session/${session!.id}`)}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}

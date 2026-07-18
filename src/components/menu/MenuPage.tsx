@@ -1,0 +1,149 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Plus, Minus, RefreshCw } from "lucide-react";
+import { useLang } from "@/lib/i18n/LanguageProvider";
+import { formatMoney } from "@/lib/format";
+import { adjustStock, restockItem } from "@/app/actions/menu";
+import { Button } from "@/components/ui/button";
+import { AddItemModal } from "@/components/menu/AddItemModal";
+import { cn } from "@/lib/utils";
+import type { MenuCategory, MenuItem } from "@/lib/types/database";
+
+export function MenuPage({ categories, items }: { categories: MenuCategory[]; items: MenuItem[] }) {
+  const { t, lang } = useLang();
+  const router = useRouter();
+  const [activeCat, setActiveCat] = useState<string>("all");
+  const [addOpen, setAddOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
+
+  const categoryName = (id: string) => {
+    const c = categories.find((x) => x.id === id);
+    return c ? (lang === "en" ? c.name_en : c.name_my) : "";
+  };
+
+  const visibleItems = activeCat === "all" ? items : items.filter((i) => i.category_id === activeCat);
+
+  function handleAdjust(itemId: string, delta: number) {
+    startTransition(async () => {
+      const result = await adjustStock(itemId, delta);
+      if (result.error) toast.error(result.error);
+      else router.refresh();
+    });
+  }
+
+  function handleRestock(itemId: string) {
+    startTransition(async () => {
+      const result = await restockItem(itemId);
+      if (result.error) toast.error(result.error);
+      else {
+        toast.success(t("toast_restocked"));
+        router.refresh();
+      }
+    });
+  }
+
+  return (
+    <div className="max-w-[900px] mx-auto animate-in fade-in slide-in-from-bottom-2 duration-300">
+      <div className="flex flex-wrap gap-2.5 items-center mb-4.5">
+        <div className="flex gap-2 flex-wrap flex-1">
+          <button
+            onClick={() => setActiveCat("all")}
+            className={cn(
+              "rounded-full px-3.5 py-2 text-[13px] font-semibold border",
+              activeCat === "all" ? "bg-primary text-primary-foreground border-primary" : "bg-card text-[#4a4d44] border-border"
+            )}
+          >
+            {t("cat_all")}
+          </button>
+          {categories.map((c) => (
+            <button
+              key={c.id}
+              onClick={() => setActiveCat(c.id)}
+              className={cn(
+                "rounded-full px-3.5 py-2 text-[13px] font-semibold border",
+                activeCat === c.id ? "bg-primary text-primary-foreground border-primary" : "bg-card text-[#4a4d44] border-border"
+              )}
+            >
+              {lang === "en" ? c.name_en : c.name_my}
+            </button>
+          ))}
+        </div>
+        <Button onClick={() => setAddOpen(true)} className="h-auto py-2.5 px-4">
+          <Plus size={18} />
+          {t("add_item")}
+        </Button>
+      </div>
+
+      <div className="flex flex-col gap-2.5">
+        {visibleItems.map((item) => {
+          const out = item.stock_qty <= 0;
+          const low = !out && item.stock_qty <= item.low_stock_threshold;
+          return (
+            <div
+              key={item.id}
+              className="bg-card border border-border rounded-[14px] p-3.5 px-4 flex items-center gap-3.5 flex-wrap"
+            >
+              <div className="flex-1 basis-40 min-w-0">
+                <div className="text-[15px] font-semibold">{lang === "en" ? item.name_en : item.name_my}</div>
+                <div className="text-[12.5px] text-muted-foreground">
+                  {lang === "en" ? item.name_my : item.name_en} · {categoryName(item.category_id)}
+                </div>
+              </div>
+              <div className="text-right flex-none w-[110px]">
+                <div className="text-[15px] font-bold font-mono">{formatMoney(item.price, lang)}</div>
+                <div className="text-[11px] text-muted-foreground">{t("price")}</div>
+              </div>
+              <div className="flex-none w-[130px] flex flex-col items-end gap-1">
+                <span
+                  className={cn(
+                    "text-[11px] font-semibold px-2.5 py-0.5 rounded-full",
+                    out ? "bg-[#f6e0dc] text-destructive" : low ? "bg-[#f4efe2] text-warning" : "bg-[#e6f0ea] text-primary"
+                  )}
+                >
+                  {out ? t("out_of_stock") : low ? t("low_stock") : t("in_stock")}
+                </span>
+                <div className="text-[11px] text-muted-foreground">
+                  {t("stock")}: <span className="font-mono font-semibold">{item.stock_qty}</span>
+                </div>
+              </div>
+              <div className="flex gap-1.5 flex-none">
+                <button
+                  onClick={() => handleAdjust(item.id, -1)}
+                  disabled={pending || item.stock_qty <= 0}
+                  className="w-[34px] h-[34px] rounded-[9px] border border-border bg-card inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+                >
+                  <Minus size={16} />
+                </button>
+                <button
+                  onClick={() => handleAdjust(item.id, 1)}
+                  disabled={pending}
+                  className="w-[34px] h-[34px] rounded-[9px] border border-border bg-card inline-flex items-center justify-center cursor-pointer"
+                >
+                  <Plus size={16} />
+                </button>
+                <button
+                  onClick={() => handleRestock(item.id)}
+                  disabled={pending}
+                  className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-[9px] border border-[#cfe0d6] bg-secondary text-primary text-[13px] font-semibold cursor-pointer"
+                >
+                  <RefreshCw size={14} />
+                  {t("restock")}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <AddItemModal
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        categories={categories}
+        defaultCategoryId={activeCat === "all" ? categories[0]?.id ?? "" : activeCat}
+      />
+    </div>
+  );
+}

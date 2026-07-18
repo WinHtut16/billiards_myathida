@@ -1,0 +1,240 @@
+"use client";
+
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Minus, Plus, Wallet } from "lucide-react";
+import { useLang } from "@/lib/i18n/LanguageProvider";
+import { useRealtimeRefresh } from "@/lib/supabase/useRealtimeRefresh";
+import { computeBill } from "@/lib/billing/computeBill";
+import { formatClock, formatMoney } from "@/lib/format";
+import { addOrderItem, removeOrderItem } from "@/app/actions/sessions";
+import { Button } from "@/components/ui/button";
+import { CheckoutModal } from "@/components/session/CheckoutModal";
+import { cn } from "@/lib/utils";
+import type { AppSettings, MenuCategory, MenuItem, OrderItem, Session } from "@/lib/types/database";
+
+type ActiveSession = Session & { order_items: OrderItem[] };
+
+export function SessionDetail({
+  session,
+  tableName,
+  categories,
+  items,
+  settings,
+}: {
+  session: ActiveSession;
+  tableName: string;
+  categories: MenuCategory[];
+  items: MenuItem[];
+  settings: AppSettings;
+}) {
+  const { t, lang } = useLang();
+  const router = useRouter();
+  const [now, setNow] = useState(() => Date.now());
+  const [activeCat, setActiveCat] = useState(categories[0]?.id ?? "");
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
+
+  useRealtimeRefresh([
+    { table: "sessions", filter: `id=eq.${session.id}` },
+    { table: "order_items", filter: `session_id=eq.${session.id}` },
+  ]);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const bill = useMemo(
+    () => computeBill(session.started_at, now, session.order_items, settings),
+    [session, now, settings]
+  );
+
+  const stockById = useMemo(() => new Map(items.map((i) => [i.id, i.stock_qty])), [items]);
+  const pickItems = items.filter((i) => i.is_active && i.category_id === activeCat);
+
+  function nameOf(item: { name_en: string; name_my: string }) {
+    return lang === "en" ? item.name_en : item.name_my;
+  }
+
+  function handleAdd(menuItemId: string) {
+    startTransition(async () => {
+      const result = await addOrderItem(session.id, menuItemId);
+      if (result.error) toast.error(result.error);
+    });
+  }
+
+  function handleRemove(menuItemId: string) {
+    startTransition(async () => {
+      const result = await removeOrderItem(session.id, menuItemId);
+      if (result.error) toast.error(result.error);
+    });
+  }
+
+  return (
+    <div className="max-w-[1080px] mx-auto animate-in fade-in slide-in-from-bottom-2 duration-300">
+      <div className="flex flex-wrap gap-4 items-start">
+        <div className="flex-1 basis-[380px] min-w-0 flex flex-col gap-4">
+          <div
+            className="rounded-2xl p-[22px] text-[#eef3ef]"
+            style={{
+              background: "#234a38",
+              backgroundImage: "repeating-linear-gradient(135deg, rgba(255,255,255,.03) 0 2px, transparent 2px 24px)",
+            }}
+          >
+            <div className="flex items-center justify-between">
+              <div className="text-[17px] font-bold">{tableName}</div>
+              <span className="inline-flex items-center gap-1.5 bg-white/15 rounded-full px-2.5 py-1 text-xs font-semibold">
+                <span className="w-[7px] h-[7px] rounded-full bg-[#7ee0a6] animate-pulse" />
+                {t("status_active")}
+              </span>
+            </div>
+            <div className="text-[50px] font-semibold font-mono tracking-wide mt-2.5 leading-none">
+              {formatClock(now - new Date(session.started_at).getTime())}
+            </div>
+            <div className="flex gap-5.5 mt-3.5 text-[13px] text-[#bcd7c7]">
+              <div>
+                <div className="text-[11px] text-[#87b39a]">{t("sess_since")}</div>
+                <div className="font-semibold text-[#eef3ef]">
+                  {new Date(session.started_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-[#87b39a]">{t("billed")}</div>
+                <div className="font-semibold text-[#eef3ef] font-mono">
+                  {bill.billed_minutes} {t("min_short")}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-card border border-border rounded-2xl p-4.5">
+            <div className="text-[15px] font-bold mb-3.5">{t("add_items")}</div>
+            <div className="flex gap-2 flex-wrap mb-4">
+              {categories.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => setActiveCat(c.id)}
+                  className={cn(
+                    "rounded-full px-3.5 py-2 text-[13px] font-semibold border",
+                    activeCat === c.id ? "bg-primary text-primary-foreground border-primary" : "bg-card text-[#4a4d44] border-border"
+                  )}
+                >
+                  {nameOf(c)}
+                </button>
+              ))}
+            </div>
+            <div className="grid gap-2.5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
+              {pickItems.map((item) => {
+                const stock = stockById.get(item.id) ?? 0;
+                const out = stock <= 0;
+                const low = !out && stock <= item.low_stock_threshold;
+                return (
+                  <button
+                    key={item.id}
+                    disabled={out || pending}
+                    onClick={() => handleAdd(item.id)}
+                    className={cn(
+                      "text-left border rounded-xl p-3",
+                      out ? "border-[#eee] bg-[#f8f7f3] opacity-60 cursor-not-allowed" : "border-border bg-card cursor-pointer"
+                    )}
+                  >
+                    <div className="flex justify-between items-start gap-1.5">
+                      <span className="text-[13.5px] font-semibold leading-snug">{nameOf(item)}</span>
+                      <span
+                        className={cn(
+                          "text-[11px] font-semibold font-mono px-1.5 py-0.5 rounded-md flex-none",
+                          out ? "bg-[#f6e0dc] text-destructive" : low ? "bg-[#f4efe2] text-warning" : "bg-secondary text-[#5a6b60]"
+                        )}
+                      >
+                        {out ? t("out_of_stock") : stock}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center mt-2.5">
+                      <span className="text-sm font-bold font-mono">{formatMoney(item.price, lang)}</span>
+                      <Plus size={18} className={out ? "text-[#c9cabf]" : "text-primary"} />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex-1 basis-[320px] min-w-0 bg-card border border-border rounded-2xl p-4.5 sticky top-[76px]">
+          <div className="text-[15px] font-bold mb-3.5">{t("current_order")}</div>
+          {session.order_items.length > 0 ? (
+            <div className="flex flex-col gap-0.5 mb-1.5">
+              {session.order_items.map((line) => (
+                <div key={line.id} className="flex items-center gap-2.5 py-2.5 border-b border-[#f1efe8]">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[13.5px] font-semibold truncate">{nameOf(line)}</div>
+                    <div className="text-xs text-muted-foreground font-mono">{formatMoney(line.unit_price, lang)}</div>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-none">
+                    <button
+                      onClick={() => handleRemove(line.menu_item_id)}
+                      disabled={pending}
+                      className="w-7 h-7 rounded-lg border border-border bg-card inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <Minus size={14} />
+                    </button>
+                    <span className="w-5.5 text-center font-bold font-mono">{line.qty}</span>
+                    <button
+                      onClick={() => handleAdd(line.menu_item_id)}
+                      disabled={pending || (stockById.get(line.menu_item_id) ?? 0) <= 0}
+                      className="w-7 h-7 rounded-lg border border-[#cfe0d6] bg-secondary text-primary inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </div>
+                  <div className="w-[78px] text-right text-[13.5px] font-bold font-mono flex-none">
+                    {formatMoney(line.line_total, lang)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center text-[#a8aaa0] text-[13.5px] py-5.5">{t("order_empty")}</div>
+          )}
+
+          <div className="border-t border-[#eeece5] mt-2 pt-3.5 flex flex-col gap-2.5">
+            <div className="flex justify-between text-[13.5px]">
+              <span className="text-muted-foreground">
+                {t("time_charge")} · {bill.billed_minutes}
+                {t("min_short")}
+              </span>
+              <span className="font-semibold font-mono">{formatMoney(bill.time_charge, lang)}</span>
+            </div>
+            <div className="flex justify-between text-[13.5px]">
+              <span className="text-muted-foreground">{t("food_total")}</span>
+              <span className="font-semibold font-mono">{formatMoney(bill.food_total, lang)}</span>
+            </div>
+            <div className="flex justify-between items-center border-t border-[#eeece5] pt-3 mt-0.5">
+              <span className="text-[15px] font-bold">{t("grand_total")}</span>
+              <span className="text-[22px] font-bold font-mono text-primary">{formatMoney(bill.total, lang)}</span>
+            </div>
+          </div>
+
+          <Button onClick={() => setCheckoutOpen(true)} className="w-full h-auto py-3.5 mt-4 shadow-[0_2px_8px_rgba(47,109,79,.25)]">
+            <Wallet size={18} />
+            {t("checkout")}
+          </Button>
+        </div>
+      </div>
+
+      <CheckoutModal
+        open={checkoutOpen}
+        onOpenChange={setCheckoutOpen}
+        sessionId={session.id}
+        tableName={tableName}
+        billedMin={bill.billed_minutes}
+        timeCharge={bill.time_charge}
+        foodTotal={bill.food_total}
+        total={bill.total}
+        onPaid={() => router.push("/dashboard")}
+      />
+    </div>
+  );
+}
