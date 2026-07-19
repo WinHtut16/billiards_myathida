@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { validateSettingsInput } from "@/lib/settings/validate";
 
 export interface ActionResult {
   error?: string;
@@ -14,12 +15,14 @@ export async function updateSettings(formData: FormData): Promise<ActionResult> 
   const incrementMinutes = Number(formData.get("increment_minutes"));
   const graceMinutes = Number(formData.get("grace_minutes"));
 
-  if (
-    !businessName ||
-    [hourlyRate, minMinutes, incrementMinutes, graceMinutes].some((n) => !Number.isFinite(n) || n < 0)
-  ) {
-    return { error: "Please fill in all fields with valid numbers." };
-  }
+  const validationError = validateSettingsInput({
+    businessName,
+    hourlyRate,
+    minMinutes,
+    incrementMinutes,
+    graceMinutes,
+  });
+  if (validationError) return { error: validationError };
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -69,6 +72,19 @@ export async function renameTable(tableId: string, name: string): Promise<Action
 
 export async function toggleTableActive(tableId: string, isActive: boolean): Promise<ActionResult> {
   const supabase = await createClient();
+
+  // Disabling a table with a session still running would drop it off the
+  // dashboard (which only lists active tables) — unreachable, billing forever.
+  if (!isActive) {
+    const { data: live } = await supabase
+      .from("sessions")
+      .select("id")
+      .eq("table_id", tableId)
+      .eq("status", "active")
+      .maybeSingle();
+    if (live) return { error: "Close the running session on this table first." };
+  }
+
   const { error } = await supabase.from("pool_tables").update({ is_active: isActive }).eq("id", tableId);
   if (error) return { error: error.message };
   revalidatePath("/settings");

@@ -1,6 +1,6 @@
 "use client";
 
-import { Play, ArrowUpRight, Coffee } from "lucide-react";
+import { Play, ArrowUpRight, Coffee, AlertTriangle } from "lucide-react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { formatClock } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,11 @@ import type { OrderItem, PoolTable, Session } from "@/lib/types/database";
 import { cn } from "@/lib/utils";
 
 type ActiveSession = Session & { order_items: OrderItem[] };
+
+// A session running this long almost always means staff forgot to check the
+// table out (not a real 3h+ play session) — flag it so it gets noticed
+// instead of silently accumulating an ever-larger bill overnight.
+const STALE_SESSION_MINUTES = 180;
 
 export function TableCard({
   table,
@@ -30,6 +35,7 @@ export function TableCard({
 }) {
   const { t } = useLang();
   const isActive = !!session;
+  const isStale = isActive && elapsedMs >= STALE_SESSION_MINUTES * 60000;
 
   return (
     <div
@@ -71,6 +77,12 @@ export function TableCard({
               </span>
             )}
           </div>
+          {isStale && (
+            <div className="flex items-center gap-1.5 mt-2.5 bg-[#f4efe2] text-warning rounded-lg px-2.5 py-1.5 text-[11.5px] font-semibold">
+              <AlertTriangle size={13} className="flex-none" />
+              {t("stale_session_warning")}
+            </div>
+          )}
         </div>
       ) : (
         <div className="py-4.5 pb-5.5 text-[#a8aaa0] text-[13.5px]">{t("dash_free_hint")}</div>

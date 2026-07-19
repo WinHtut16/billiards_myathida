@@ -37,7 +37,10 @@ export function ForgotPasswordForm() {
   return (
     <div>
       <div className="text-[25px] font-bold mb-1.5">{t("forgot_title")}</div>
-      <div className="text-muted-foreground text-[15px] mb-6 leading-relaxed">{t("forgot_sub")}</div>
+      <div className="text-muted-foreground text-[15px] mb-3 leading-relaxed">{t("forgot_sub")}</div>
+      <div className="bg-secondary text-[13px] text-[#4a4d44] rounded-[10px] p-3 px-3.5 mb-4 leading-relaxed">
+        {t("forgot_admin_hint")}
+      </div>
 
       <form action={formAction} className="flex flex-col gap-4">
         <div>

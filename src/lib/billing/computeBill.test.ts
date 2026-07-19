@@ -109,3 +109,22 @@ describe("computeBill — waivable last block", () => {
     expect(bill.billed_minutes - bill.waivable_minutes).toBe(30);
   });
 });
+
+describe("computeBill — defensive against a poison 0 setting", () => {
+  // A blank/0 increment_minutes must never reach this function in practice
+  // (validateSettingsInput + the DB CHECK constraint both reject it before
+  // save), but this is the last line of defense against Infinity if it ever
+  // does — e.g. stale settings saved before that validation existed.
+  it("treats increment_minutes: 0 as 1, not a divide-by-zero Infinity", () => {
+    const poison = { ...settings, increment_minutes: 0 };
+    const bill = computeBill(start, minutesLater(5), [], poison);
+    expect(Number.isFinite(bill.billed_minutes)).toBe(true);
+    expect(Number.isFinite(bill.time_charge)).toBe(true);
+  });
+
+  it("still respects min_minutes when increment_minutes is 0", () => {
+    const poison = { ...settings, increment_minutes: 0 };
+    const bill = computeBill(start, minutesLater(5), [], poison);
+    expect(bill.billed_minutes).toBe(30); // min_minutes still applies
+  });
+});

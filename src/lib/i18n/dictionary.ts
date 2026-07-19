@@ -19,6 +19,7 @@ export const dictionary = {
 
     forgot_title: "Reset password",
     forgot_sub: "Enter your email and we'll send you a reset link.",
+    forgot_admin_hint: "This is for superadmins only. Normal admins sign in with a phone number and have no email — ask your superadmin to reset your password from the Admins page instead.",
     send_reset: "Send reset link",
     back_login: "Back to sign in",
     reset_sent: "Check your email",
@@ -49,6 +50,7 @@ export const dictionary = {
     dash_elapsed: "elapsed",
     dash_running: "Running estimate",
     dash_free_hint: "Table is open — tap Start when a customer sits.",
+    stale_session_warning: "Running a long time — check the table",
     status_active: "In play",
     status_idle: "Free",
     start: "Start session",
@@ -221,6 +223,7 @@ export const dictionary = {
 
     forgot_title: "စကားဝှက် ပြန်လည်သတ်မှတ်ရန်",
     forgot_sub: "အီးမေးလ်ထည့်ပါ၊ reset link ပို့ပေးပါမည်။",
+    forgot_admin_hint: "ဤစာမျက်နှာသည် စူပါအက်ဒမင်များအတွက်သာ ဖြစ်သည်။ အက်ဒမင်များသည် ဖုန်းနံပါတ်ဖြင့် ဝင်ရောက်ပြီး အီးမေးလ် မရှိသဖြင့် စူပါအက်ဒမင်ထံ Admins စာမျက်နှာမှ စကားဝှက် ပြန်လည်သတ်မှတ်ပေးရန် တောင်းဆိုပါ။",
     send_reset: "Reset link ပို့ရန်",
     back_login: "ဝင်ရောက်ရန်သို့ ပြန်သွားရန်",
     reset_sent: "အီးမေးလ်ကို စစ်ပါ",
@@ -251,6 +254,7 @@ export const dictionary = {
     dash_elapsed: "ကြာချိန်",
     dash_running: "ခန့်မှန်းကုန်ကျစရိတ်",
     dash_free_hint: "စားပွဲ အားလပ်နေသည် — ဖောက်သည်ထိုင်လျှင် Start နှိပ်ပါ။",
+    stale_session_warning: "ကြာရှည်နေပြီ — စားပွဲကို စစ်ဆေးပါ",
     status_active: "ကစားနေဆဲ",
     status_idle: "အားလပ်",
     start: "စတင်ရန်",

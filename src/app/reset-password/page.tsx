@@ -14,6 +14,15 @@ export default async function ResetPasswordPage({
   let linkValid = true;
 
   if (code) {
+    // NOTE: exchanging the single-use code here (a GET Server Component
+    // render) means a link-prefetcher (e.g. an email client's "scan for
+    // safety" bot, or a browser hovering/prefetching the link) could in
+    // theory consume it before the admin clicks through, showing them
+    // "invalid link" despite never having used it themselves. This route is
+    // only ever reached via an out-of-app emailed link (nothing in this app
+    // links or prefetches it), which keeps the real-world risk low — if it
+    // does turn out to bite in practice, move the exchange into an action
+    // triggered by an explicit button click instead of the page's own render.
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     linkValid = !error;
   } else {

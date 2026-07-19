@@ -42,16 +42,22 @@ export function computeBill(
 
   const chargeFor = (minutes: number) => Math.round((settings.hourly_rate * minutes) / 60);
 
+  // Defensive: a stored/blank 0 would divide-by-zero into Infinity here. The
+  // DB CHECK constraint (0005_hardening.sql) and updateSettings validation
+  // should prevent this from ever being saved, but this keeps the live
+  // estimate sane even against pre-migration or stale settings data.
+  const incrementMinutes = Math.max(1, settings.increment_minutes || 1);
+  const minMinutes = Math.max(0, settings.min_minutes || 0);
+
   const billed_minutes = Math.max(
-    settings.min_minutes,
-    Math.ceil(Math.max(0, elapsedMinutes - settings.grace_minutes) / settings.increment_minutes) *
-      settings.increment_minutes
+    minMinutes,
+    Math.ceil(Math.max(0, elapsedMinutes - settings.grace_minutes) / incrementMinutes) * incrementMinutes
   );
   const time_charge = chargeFor(billed_minutes);
 
   // Waiving drops exactly one block, never below the minimum (mirrors the SQL
   // `greatest(min, billed - increment)` clamp).
-  const waivedTo = Math.max(settings.min_minutes, billed_minutes - settings.increment_minutes);
+  const waivedTo = Math.max(minMinutes, billed_minutes - incrementMinutes);
   const waivable_minutes = billed_minutes - waivedTo;
   const waive_amount = time_charge - chargeFor(waivedTo);
 
