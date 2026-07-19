@@ -140,7 +140,7 @@ export function CheckoutModal({
           ))}
         </div>
 
-        <Button onClick={confirm} disabled={pending} className="w-full h-auto py-3.5 mt-1">
+        <Button onClick={confirm} loading={pending} className="w-full h-auto py-3.5 mt-1">
           <Check size={18} />
           {t("confirm_pay")}
         </Button>

@@ -100,7 +100,7 @@ export function CreateAdminModal({ open, onOpenChange }: { open: boolean; onOpen
 
               {error && <div className="text-sm text-destructive">{error}</div>}
 
-              <Button type="submit" disabled={pending} className="w-full h-auto py-3 mt-1">
+              <Button type="submit" loading={pending} className="w-full h-auto py-3 mt-1">
                 {t("adm_create")}
               </Button>
               <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)} className="w-full h-auto py-2.5 text-muted-foreground">

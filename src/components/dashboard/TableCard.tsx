@@ -16,6 +16,7 @@ export function TableCard({
   estimate,
   orderCount,
   onStart,
+  starting,
   onOpen,
 }: {
   table: PoolTable;
@@ -24,6 +25,7 @@ export function TableCard({
   estimate: string;
   orderCount: number;
   onStart: () => void;
+  starting?: boolean;
   onOpen: () => void;
 }) {
   const { t } = useLang();
@@ -84,7 +86,7 @@ export function TableCard({
           {t("open_session")}
         </Button>
       ) : (
-        <Button onClick={onStart} className="w-full h-auto py-3 shadow-[0_2px_8px_rgba(47,109,79,.22)]">
+        <Button onClick={onStart} loading={starting} className="w-full h-auto py-3 shadow-[0_2px_8px_rgba(47,109,79,.22)]">
           <Play size={18} />
           {t("start")}
         </Button>

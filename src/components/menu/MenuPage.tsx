@@ -151,7 +151,7 @@ export function MenuPage({
                   disabled={pending}
                   className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-[9px] border border-[#cfe0d6] bg-secondary text-primary text-[13px] font-semibold cursor-pointer"
                 >
-                  <RefreshCw size={14} />
+                  <RefreshCw size={14} className={pending ? "animate-spin" : undefined} />
                   {t("restock")}
                 </button>
                 {isSuperadmin && (

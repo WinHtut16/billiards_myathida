@@ -2,12 +2,14 @@ import { Dashboard } from "@/components/dashboard/Dashboard";
 import { getActiveTables } from "@/lib/data/tables";
 import { getActiveSessions, getClosedSessions } from "@/lib/data/sessions";
 import { getSettings } from "@/lib/data/settings";
+import { resolveRangeBounds } from "@/lib/reports/range";
 
 export default async function DashboardPage() {
+  const { from } = resolveRangeBounds("day");
   const [tables, activeSessions, closedToday, settings] = await Promise.all([
     getActiveTables(),
     getActiveSessions(),
-    getClosedSessions(24),
+    getClosedSessions({ from }),
     getSettings(),
   ]);
 

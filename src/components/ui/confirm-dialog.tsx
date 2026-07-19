@@ -60,7 +60,7 @@ export function ConfirmDialog({
           <Button
             type="button"
             variant="destructive"
-            disabled={pending}
+            loading={pending}
             onClick={handleConfirm}
             className="w-full h-auto py-3"
           >

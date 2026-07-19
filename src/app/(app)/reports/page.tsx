@@ -1,23 +1,39 @@
 import { ReportsView } from "@/components/reports/ReportsView";
-import { getClosedSessions } from "@/lib/data/sessions";
+import { getClosedSessions, getAllTimeSummary } from "@/lib/data/sessions";
 import { getAllTables } from "@/lib/data/tables";
-
-type Range = "day" | "week" | "month";
-const RANGE_HOURS: Record<Range, number> = {
-  day: 24,
-  week: 7 * 24,
-  month: 30 * 24,
-};
+import { getCurrentAdmin } from "@/lib/data/admin";
+import { resolveRangeBounds, type Range } from "@/lib/reports/range";
 
 export default async function ReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ range?: string }>;
+  searchParams: Promise<{ range?: string; month?: string; year?: string }>;
 }) {
-  const { range: rawRange } = await searchParams;
-  const range: Range = rawRange === "week" || rawRange === "month" ? rawRange : "day";
+  const { range: rawRange, month: rawMonth, year: rawYear } = await searchParams;
+  const range: Range =
+    rawRange === "week" || rawRange === "month" || rawRange === "custom" ? rawRange : "day";
+  const month = rawMonth ? Number(rawMonth) : undefined;
+  const year = rawYear ? Number(rawYear) : undefined;
 
-  const [sessions, tables] = await Promise.all([getClosedSessions(RANGE_HOURS[range]), getAllTables()]);
+  const { from, to, spanDays } = resolveRangeBounds(range, month, year);
 
-  return <ReportsView range={range} sessions={sessions} tables={tables} />;
+  const [sessions, tables, allTime, me] = await Promise.all([
+    getClosedSessions({ from, to }),
+    getAllTables(),
+    getAllTimeSummary(),
+    getCurrentAdmin(),
+  ]);
+
+  return (
+    <ReportsView
+      range={range}
+      month={month}
+      year={year}
+      spanDays={spanDays}
+      sessions={sessions}
+      tables={tables}
+      allTime={allTime}
+      isSuperadmin={me?.role === "superadmin"}
+    />
+  );
 }

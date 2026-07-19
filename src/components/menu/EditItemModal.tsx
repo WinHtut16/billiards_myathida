@@ -101,7 +101,7 @@ export function EditItemModal({
 
           {state.error && <div className="text-sm text-destructive">{state.error}</div>}
 
-          <Button type="submit" disabled={pending} className="w-full h-auto py-3 mt-1">
+          <Button type="submit" loading={pending} className="w-full h-auto py-3 mt-1">
             {t("set_save")}
           </Button>
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} className="w-full h-auto py-2.5 text-muted-foreground">

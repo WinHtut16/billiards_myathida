@@ -75,7 +75,7 @@ export function AccountPage({ admin }: { admin: Admin }) {
 
         {profileState.error && <div className="text-sm text-destructive">{profileState.error}</div>}
 
-        <Button type="submit" disabled={profilePending} className="self-start h-auto py-3 px-6">
+        <Button type="submit" loading={profilePending} className="self-start h-auto py-3 px-6">
           <Check size={18} />
           {t("set_save")}
         </Button>
@@ -102,7 +102,7 @@ export function AccountPage({ admin }: { admin: Admin }) {
 
         {passwordState.error && <div className="text-sm text-destructive">{passwordState.error}</div>}
 
-        <Button type="submit" disabled={passwordPending} className="self-start h-auto py-3 px-6">
+        <Button type="submit" loading={passwordPending} className="self-start h-auto py-3 px-6">
           <Check size={18} />
           {t("save_password")}
         </Button>

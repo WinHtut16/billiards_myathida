@@ -28,6 +28,7 @@ export function Dashboard({
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [now, setNow] = useState(() => Date.now());
+  const [startingId, setStartingId] = useState<string | null>(null);
 
   useRealtimeRefresh([{ table: "sessions" }, { table: "order_items" }]);
 
@@ -41,10 +42,12 @@ export function Dashboard({
   const freeCount = tables.length - activeCount;
 
   function handleStart(tableId: string) {
+    setStartingId(tableId);
     startTransition(async () => {
       const result = await startSession(tableId);
       if (result.error) {
         toast.error(result.error);
+        setStartingId(null);
         return;
       }
       toast.success(t("toast_started"));
@@ -85,6 +88,7 @@ export function Dashboard({
               estimate={bill ? formatMoney(bill.total, lang) : ""}
               orderCount={orderCount}
               onStart={() => handleStart(table.id)}
+              starting={startingId === table.id}
               onOpen={() => router.push(`/session/${session!.id}`)}
             />
           );

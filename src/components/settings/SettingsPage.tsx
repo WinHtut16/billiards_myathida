@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Check } from "lucide-react";
+import { Plus, Check, Loader2 } from "lucide-react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { updateSettings, addTable, renameTable, toggleTableActive } from "@/app/actions/settings";
 import { Button } from "@/components/ui/button";
@@ -115,7 +115,7 @@ export function SettingsPage({ settings, tables }: { settings: AppSettings; tabl
 
         {state.error && <div className="text-sm text-destructive mt-2">{state.error}</div>}
 
-        <Button type="submit" disabled={formPending} className="self-start h-auto py-3.5 px-6.5 mt-4">
+        <Button type="submit" loading={formPending} className="self-start h-auto py-3.5 px-6.5 mt-4">
           <Check size={18} />
           {t("set_save")}
         </Button>
@@ -129,7 +129,7 @@ export function SettingsPage({ settings, tables }: { settings: AppSettings; tabl
             disabled={pending || tables.length >= MAX_TABLES}
             className="inline-flex items-center gap-1.5 bg-secondary border border-[#cfe0d6] text-primary rounded-[10px] px-3.5 py-2.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
           >
-            <Plus size={16} />
+            {pending ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
             {t("set_add_table")}
           </button>
         </div>

@@ -67,7 +67,7 @@ export function ResetAdminPasswordModal({
 
           {error && <div className="text-sm text-destructive">{error}</div>}
 
-          <Button type="submit" disabled={pending} className="w-full h-auto py-3 mt-1">
+          <Button type="submit" loading={pending} className="w-full h-auto py-3 mt-1">
             <KeyRound size={16} />
             {t("reset_password")}
           </Button>
