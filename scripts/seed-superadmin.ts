@@ -1,17 +1,20 @@
 /**
- * One-time bootstrap: creates the first superadmin account.
+ * One-time bootstrap: creates a superadmin account.
  *
  * Usage:
  *   npm run seed:superadmin -- --email=you@example.com --name="Your Name"
+ *   npm run seed:superadmin -- --email=you@example.com --name="Your Name" --password="Some@Pass1"
  *
  * Requires .env.local to have NEXT_PUBLIC_SUPABASE_URL and
  * SUPABASE_SERVICE_ROLE_KEY set (Project Settings > API in Supabase).
  * Safe to re-run: if the auth user already exists, it just ensures the
  * matching `admins` row is a superadmin.
  */
-import "dotenv/config";
+import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
+
+config({ path: ".env.local" });
 
 function readArg(name: string): string | undefined {
   const prefix = `--${name}=`;
@@ -39,7 +42,7 @@ async function main() {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
-  const tempPassword = randomBytes(9).toString("base64url");
+  const tempPassword = readArg("password") ?? randomBytes(9).toString("base64url");
 
   const { data: existingUsers } = await supabase.auth.admin.listUsers();
   let userId = existingUsers?.users.find((u) => u.email === email)?.id;

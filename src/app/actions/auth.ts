@@ -41,7 +41,7 @@ export async function requestPasswordReset(formData: FormData): Promise<ActionRe
   // Always behave the same whether or not the account exists, so we don't
   // leak which emails have accounts.
   await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${siteUrl}/reset-password`,
+    redirectTo: `${siteUrl}/auth/confirm`,
   });
 
   return {};

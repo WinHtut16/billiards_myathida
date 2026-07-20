@@ -6,29 +6,18 @@ import { createClient } from "@/lib/supabase/server";
 export default async function ResetPasswordPage({
   searchParams,
 }: {
-  searchParams: Promise<{ code?: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
-  const [{ code }, settings] = await Promise.all([searchParams, getSettings()]);
+  const [{ error }, settings] = await Promise.all([searchParams, getSettings()]);
 
+  // The recovery code is exchanged for a session in /auth/confirm's Route
+  // Handler (only a Route Handler or Server Action may set cookies — doing
+  // the exchange here, in a Server Component render, would silently drop the
+  // resulting session cookie). By the time this page renders, the session
+  // either already exists or the confirm route redirected here with ?error=.
   const supabase = await createClient();
-  let linkValid = true;
-
-  if (code) {
-    // NOTE: exchanging the single-use code here (a GET Server Component
-    // render) means a link-prefetcher (e.g. an email client's "scan for
-    // safety" bot, or a browser hovering/prefetching the link) could in
-    // theory consume it before the admin clicks through, showing them
-    // "invalid link" despite never having used it themselves. This route is
-    // only ever reached via an out-of-app emailed link (nothing in this app
-    // links or prefetches it), which keeps the real-world risk low — if it
-    // does turn out to bite in practice, move the exchange into an action
-    // triggered by an explicit button click instead of the page's own render.
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    linkValid = !error;
-  } else {
-    const { data } = await supabase.auth.getUser();
-    linkValid = !!data.user;
-  }
+  const { data } = await supabase.auth.getUser();
+  const linkValid = !error && !!data.user;
 
   return (
     <AuthLayout businessName={settings.business_name}>
