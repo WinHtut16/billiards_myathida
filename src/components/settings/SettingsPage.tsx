@@ -22,7 +22,10 @@ const MAX_TABLES = 7;
 export function SettingsPage({ settings, tables }: { settings: AppSettings; tables: PoolTable[] }) {
   const { t } = useLang();
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [renamePending, startRenameTransition] = useTransition();
+  const [addPending, startAddTransition] = useTransition();
+  const [isToggling, startToggleTransition] = useTransition();
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [names, setNames] = useState<Record<string, string>>(
     Object.fromEntries(tables.map((tb) => [tb.id, tb.name]))
   );
@@ -44,22 +47,24 @@ export function SettingsPage({ settings, tables }: { settings: AppSettings; tabl
   function commitRename(tableId: string) {
     const name = names[tableId]?.trim();
     if (!name) return;
-    startTransition(async () => {
+    startRenameTransition(async () => {
       const result = await renameTable(tableId, name);
       if (result.error) toast.error(result.error);
     });
   }
 
   function handleToggle(tableId: string, nextActive: boolean) {
-    startTransition(async () => {
+    setTogglingId(tableId);
+    startToggleTransition(async () => {
       const result = await toggleTableActive(tableId, nextActive);
       if (result.error) toast.error(result.error);
       else router.refresh();
+      setTogglingId(null);
     });
   }
 
   function handleAddTable() {
-    startTransition(async () => {
+    startAddTransition(async () => {
       const result = await addTable();
       if (result.error) toast.error(result.error);
       else router.refresh();
@@ -126,34 +131,39 @@ export function SettingsPage({ settings, tables }: { settings: AppSettings; tabl
           <div className="text-[15px] font-bold">{t("set_tables")}</div>
           <button
             onClick={handleAddTable}
-            disabled={pending || tables.length >= MAX_TABLES}
+            disabled={addPending || tables.length >= MAX_TABLES}
             className="inline-flex items-center gap-1.5 bg-secondary border border-[#cfe0d6] text-primary rounded-[10px] px-3.5 py-2.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
           >
-            {pending ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+            {addPending ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
             {t("set_add_table")}
           </button>
         </div>
         <div className="flex flex-col gap-2.5">
-          {tables.map((tb) => (
-            <div key={tb.id} className="flex items-center gap-2.5 py-2 border-b border-[#f1efe8]">
-              <Input
-                value={names[tb.id] ?? tb.name}
-                onChange={(e) => setNames((prev) => ({ ...prev, [tb.id]: e.target.value }))}
-                onBlur={() => commitRename(tb.id)}
-                className="flex-1 rounded-[9px] py-2.5"
-              />
-              <button
-                onClick={() => handleToggle(tb.id, !tb.is_active)}
-                disabled={pending}
-                className={cn(
-                  "h-[38px] px-3.5 rounded-[9px] border text-[13px] font-semibold cursor-pointer flex-none",
-                  tb.is_active ? "border-[#cfe0d6] bg-secondary text-primary" : "border-border bg-background text-muted-foreground"
-                )}
-              >
-                {tb.is_active ? t("adm_active") : t("adm_disabled")}
-              </button>
-            </div>
-          ))}
+          {tables.map((tb) => {
+            const rowToggling = isToggling && togglingId === tb.id;
+            return (
+              <div key={tb.id} className="flex items-center gap-2.5 py-2 border-b border-[#f1efe8]">
+                <Input
+                  value={names[tb.id] ?? tb.name}
+                  onChange={(e) => setNames((prev) => ({ ...prev, [tb.id]: e.target.value }))}
+                  onBlur={() => commitRename(tb.id)}
+                  disabled={renamePending}
+                  className="flex-1 rounded-[9px] py-2.5"
+                />
+                <button
+                  onClick={() => handleToggle(tb.id, !tb.is_active)}
+                  disabled={rowToggling}
+                  className={cn(
+                    "h-[38px] px-3.5 rounded-[9px] border text-[13px] font-semibold cursor-pointer flex-none inline-flex items-center gap-1.5 disabled:opacity-70",
+                    tb.is_active ? "border-[#cfe0d6] bg-secondary text-primary" : "border-border bg-background text-muted-foreground"
+                  )}
+                >
+                  {rowToggling && <Loader2 size={14} className="animate-spin" />}
+                  {tb.is_active ? t("adm_active") : t("adm_disabled")}
+                </button>
+              </div>
+            );
+          })}
         </div>
         <div className="text-xs text-[#a8aaa0] mt-3">{t("set_tables_hint")}</div>
       </div>

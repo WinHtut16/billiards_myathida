@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Search, Settings2 } from "lucide-react";
@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { bucketByDate, bucketByHour } from "@/lib/reports/trend";
 import { MonthYearSelect } from "@/components/reports/MonthYearSelect";
 import { ChartTooltip } from "@/components/reports/ChartTooltip";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Range } from "@/lib/reports/range";
 import type { AllTimeSummary } from "@/lib/data/sessions";
 import type { OrderItem, PaymentMethod, PoolTable, Session } from "@/lib/types/database";
@@ -69,6 +70,7 @@ export function ReportsView({
   const { t, lang } = useLang();
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [isPending, startTransition] = useTransition();
 
   const now = new Date();
   const activeMonth = month ?? now.getMonth() + 1;
@@ -142,7 +144,15 @@ export function ReportsView({
     .slice(0, 40);
 
   function pushRange(r: Range) {
-    router.push(r === "custom" ? `/reports?range=custom&month=${activeMonth}&year=${activeYear}` : `/reports?range=${r}`);
+    startTransition(() => {
+      router.push(r === "custom" ? `/reports?range=custom&month=${activeMonth}&year=${activeYear}` : `/reports?range=${r}`);
+    });
+  }
+
+  function pushMonthYear(m: number, y: number) {
+    startTransition(() => {
+      router.push(`/reports?range=custom&month=${m}&year=${y}`);
+    });
   }
 
   return (
@@ -163,11 +173,7 @@ export function ReportsView({
           ))}
         </div>
         {range === "custom" && (
-          <MonthYearSelect
-            month={activeMonth}
-            year={activeYear}
-            onChange={(m, y) => router.push(`/reports?range=custom&month=${m}&year=${y}`)}
-          />
+          <MonthYearSelect month={activeMonth} year={activeYear} onChange={pushMonthYear} />
         )}
         <div className="flex-1" />
         {isSuperadmin && (
@@ -199,6 +205,10 @@ export function ReportsView({
         </div>
       </div>
 
+      {isPending ? (
+        <PeriodSkeleton />
+      ) : (
+      <>
       <div className="mb-2">
         <div className="text-[12.5px] font-semibold text-muted-foreground mb-2">{t("rep_this_period")}</div>
         <div className="grid gap-3 mb-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))" }}>
@@ -433,6 +443,70 @@ export function ReportsView({
           </Link>
         </div>
       </div>
+      </>
+      )}
     </div>
+  );
+}
+
+function PeriodSkeleton() {
+  return (
+    <>
+      <div className="mb-2">
+        <Skeleton className="h-3 w-24 mb-2" />
+        <div className="grid gap-3 mb-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))" }}>
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="rounded-[14px] p-4 px-4.5 bg-card border border-border flex flex-col gap-2">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-6 w-24" />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="bg-card border border-border rounded-[14px] p-4.5 mb-4">
+        <Skeleton className="h-4 w-32 mb-3.5" />
+        <Skeleton className="h-[220px] w-full" />
+      </div>
+
+      <div className="bg-card border border-border rounded-[14px] p-4.5 mb-4">
+        <Skeleton className="h-4 w-24 mb-3.5" />
+        <Skeleton className="h-[200px] w-full" />
+      </div>
+
+      <div className="flex flex-wrap gap-4 mb-4">
+        <div className="flex-1 basis-[300px] bg-card border border-border rounded-[14px] p-4.5 flex flex-col gap-3">
+          <Skeleton className="h-4 w-24 mb-1" />
+          <Skeleton className="h-2.5 w-full rounded-md" />
+          <Skeleton className="h-2.5 w-full rounded-md" />
+        </div>
+        <div className="flex-1 basis-[300px] bg-card border border-border rounded-[14px] p-4.5 flex flex-col gap-3">
+          <Skeleton className="h-4 w-24 mb-1" />
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-2 w-full rounded" />
+          ))}
+        </div>
+      </div>
+
+      <div className="bg-card border border-border rounded-[14px] p-4.5 mb-4">
+        <Skeleton className="h-4 w-32 mb-3.5" />
+        <Skeleton className="h-12 w-full rounded-md" />
+      </div>
+
+      <div className="flex flex-wrap gap-4">
+        <div className="flex-1 basis-[280px] bg-card border border-border rounded-[14px] p-4.5 flex flex-col gap-2.5">
+          <Skeleton className="h-4 w-20 mb-1" />
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-8 w-full" />
+          ))}
+        </div>
+        <div className="flex-1 basis-[340px] bg-card border border-border rounded-[14px] p-4.5 flex flex-col gap-2.5">
+          <Skeleton className="h-4 w-28 mb-1" />
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-8 w-full" />
+          ))}
+        </div>
+      </div>
+    </>
   );
 }
