@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Check } from "lucide-react";
+import { Check, AlertTriangle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { formatMoney } from "@/lib/format";
-import { checkoutSession } from "@/app/actions/sessions";
+import { checkoutSession, voidActiveSession } from "@/app/actions/sessions";
 import type { PaymentMethod } from "@/lib/types/database";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +36,7 @@ export function CheckoutModal({
   total,
   waivableMin,
   waiveAmount,
+  isStale,
   onPaid,
 }: {
   open: boolean;
@@ -48,22 +49,31 @@ export function CheckoutModal({
   total: number;
   waivableMin: number;
   waiveAmount: number;
+  isStale?: boolean;
   onPaid: () => void;
 }) {
   const { t, lang } = useLang();
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [waive, setWaive] = useState(false);
+  const [voidMode, setVoidMode] = useState(!!isStale);
+  const [voidReason, setVoidReason] = useState("");
   const [pending, startTransition] = useTransition();
 
   const canWaive = waivableMin > 0;
   const effectiveWaive = canWaive && waive;
   const shownBilledMin = effectiveWaive ? billedMin - waivableMin : billedMin;
-  const shownTimeCharge = effectiveWaive ? timeCharge - waiveAmount : timeCharge;
-  const shownTotal = effectiveWaive ? total - waiveAmount : total;
+  const shownTimeCharge = voidMode ? timeCharge : effectiveWaive ? timeCharge - waiveAmount : timeCharge;
+  const shownTotal = voidMode ? foodTotal : effectiveWaive ? total - waiveAmount : total;
 
   function confirm() {
+    if (voidMode && voidReason.trim().length === 0) {
+      toast.error(t("void_reason_required"));
+      return;
+    }
     startTransition(async () => {
-      const result = await checkoutSession(sessionId, method, effectiveWaive ? 1 : 0);
+      const result = voidMode
+        ? await voidActiveSession(sessionId, method, voidReason.trim())
+        : await checkoutSession(sessionId, method, effectiveWaive ? 1 : 0);
       if (result.error) {
         toast.error(result.error);
         return;
@@ -89,9 +99,11 @@ export function CheckoutModal({
             <span className="text-muted-foreground">
               {t("time_charge")} · {shownBilledMin} {t("min_short")}
             </span>
-            <span className="font-semibold font-mono">{formatMoney(shownTimeCharge, lang)}</span>
+            <span className={cn("font-semibold font-mono", voidMode && "line-through text-muted-foreground")}>
+              {formatMoney(shownTimeCharge, lang)}
+            </span>
           </div>
-          {effectiveWaive && (
+          {effectiveWaive && !voidMode && (
             <div className="flex justify-between text-[13px] mb-1.5">
               <span className="text-primary">
                 {t("waived")} · {waivableMin} {t("min_short")}
@@ -109,7 +121,7 @@ export function CheckoutModal({
           </div>
         </div>
 
-        {canWaive && (
+        {canWaive && !voidMode && (
           <label className="flex items-center gap-2.5 cursor-pointer select-none rounded-xl border border-border bg-card p-3 px-3.5">
             <input
               type="checkbox"
@@ -122,6 +134,22 @@ export function CheckoutModal({
               −{formatMoney(waiveAmount, lang)}
             </span>
           </label>
+        )}
+
+        {voidMode && (
+          <div className="rounded-xl border border-[#f0dfa8] bg-[#fbf6e7] p-3 px-3.5">
+            <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-warning mb-2">
+              <AlertTriangle size={14} className="flex-none" />
+              {t("void_action")}
+            </div>
+            <textarea
+              value={voidReason}
+              onChange={(e) => setVoidReason(e.target.value)}
+              placeholder={t("void_reason_ph")}
+              rows={2}
+              className="w-full rounded-lg border border-border bg-card p-2.5 text-[13px] outline-none resize-none"
+            />
+          </div>
         )}
 
         <div className="text-[13px] font-semibold text-[#4a4d44] mt-1">{t("pay_method")}</div>
@@ -142,8 +170,15 @@ export function CheckoutModal({
 
         <Button onClick={confirm} loading={pending} className="w-full h-auto py-3.5 mt-1">
           <Check size={18} />
-          {t("confirm_pay")}
+          {voidMode ? t("void_confirm") : t("confirm_pay")}
         </Button>
+        <button
+          type="button"
+          onClick={() => setVoidMode((v) => !v)}
+          className="text-center text-[12.5px] font-semibold text-muted-foreground cursor-pointer bg-transparent border-none py-1"
+        >
+          {voidMode ? t("void_link_cancel") : t("void_link")}
+        </button>
         <Button variant="ghost" onClick={() => onOpenChange(false)} className="w-full h-auto py-3 text-muted-foreground">
           {t("cancel")}
         </Button>

@@ -422,6 +422,11 @@ export function ReportsView({
                     · {s.billed_minutes} {t("min_short")}
                   </div>
                 </div>
+                {s.void_reason && (
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#fbf6e7] text-warning flex-none">
+                    {t("void_badge")}
+                  </span>
+                )}
                 <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#f0efe9] text-muted-foreground flex-none">
                   {s.payment_method ? t(METHOD_LABEL_KEY[s.payment_method]) : ""}
                 </span>

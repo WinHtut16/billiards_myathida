@@ -12,6 +12,7 @@ import { addOrderItem, removeOrderItem } from "@/app/actions/sessions";
 import { Button } from "@/components/ui/button";
 import { CheckoutModal } from "@/components/session/CheckoutModal";
 import { cn } from "@/lib/utils";
+import { STALE_SESSION_MINUTES } from "@/lib/session/stale";
 import type { AppSettings, MenuCategory, MenuItem, OrderItem, Session } from "@/lib/types/database";
 
 type ActiveSession = Session & { order_items: OrderItem[] };
@@ -55,6 +56,7 @@ export function SessionDetail({
   // minutes — those extra minutes aren't charged until grace expires.
   const elapsedMin = (now - new Date(session.started_at).getTime()) / 60000;
   const inGrace = elapsedMin > bill.billed_minutes;
+  const isStale = elapsedMin >= STALE_SESSION_MINUTES;
 
   const stockById = useMemo(() => new Map(items.map((i) => [i.id, i.stock_qty])), [items]);
   const pickItems = items.filter((i) => i.is_active && i.category_id === activeCat);
@@ -246,6 +248,7 @@ export function SessionDetail({
         total={bill.total}
         waivableMin={bill.waivable_minutes}
         waiveAmount={bill.waive_amount}
+        isStale={isStale}
         onPaid={() => router.push("/dashboard")}
       />
     </div>

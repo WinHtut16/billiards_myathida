@@ -6,13 +6,9 @@ import { formatClock } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import type { OrderItem, PoolTable, Session } from "@/lib/types/database";
 import { cn } from "@/lib/utils";
+import { STALE_SESSION_MINUTES } from "@/lib/session/stale";
 
 type ActiveSession = Session & { order_items: OrderItem[] };
-
-// A session running this long almost always means staff forgot to check the
-// table out (not a real 3h+ play session) — flag it so it gets noticed
-// instead of silently accumulating an ever-larger bill overnight.
-const STALE_SESSION_MINUTES = 180;
 
 export function TableCard({
   table,

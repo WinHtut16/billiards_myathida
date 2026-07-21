@@ -69,6 +69,9 @@ export type Session = {
   paid_at: string | null;
   opened_by: string;
   closed_by: string | null;
+  void_reason: string | null;
+  voided_by: string | null;
+  voided_at: string | null;
 };
 
 export type OrderItem = {
@@ -111,6 +114,8 @@ export type Database = {
     Views: {};
     Functions: {
       checkout_session: { Args: { p_session_id: string; p_payment_method: PaymentMethod; p_waive_blocks?: number }; Returns: Session };
+      void_active_session: { Args: { p_session_id: string; p_payment_method: PaymentMethod; p_reason: string }; Returns: Session };
+      void_closed_session_time: { Args: { p_session_id: string; p_reason: string }; Returns: Session };
       add_order_item: { Args: { p_session_id: string; p_menu_item_id: string; p_qty?: number }; Returns: OrderItem };
       remove_order_item: { Args: { p_session_id: string; p_menu_item_id: string; p_qty?: number }; Returns: void };
       adjust_stock: { Args: { p_menu_item_id: string; p_delta: number; p_reason?: "restock" | "adjustment" }; Returns: MenuItem };

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { requireSuperadmin } from "@/lib/auth/guards";
 import { previewClosedSessionsRange } from "@/lib/data/sessions";
-import type { PaymentMethod } from "@/lib/types/database";
+import type { PaymentMethod, Session } from "@/lib/types/database";
 
 export interface ActionResult {
   error?: string;
@@ -74,6 +74,54 @@ export async function checkoutSession(
   revalidatePath("/dashboard");
   revalidatePath("/reports");
   return {};
+}
+
+/**
+ * Checkout-time billing correction: any active admin (same trust level as
+ * checkout_session/the 1-block waive — the admin catching their own mistake
+ * in the moment). Zeroes the time charge, keeps any real food revenue,
+ * requires a reason. See supabase/migrations/0006_void_session_time.sql.
+ */
+export async function voidActiveSession(
+  sessionId: string,
+  paymentMethod: PaymentMethod,
+  reason: string
+): Promise<ActionResult & { session?: Session }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("void_active_session", {
+    p_session_id: sessionId,
+    p_payment_method: paymentMethod,
+    p_reason: reason,
+  });
+  if (error) return { error: error.message };
+
+  revalidatePath("/dashboard");
+  revalidatePath("/reports");
+  return { session: data ?? undefined };
+}
+
+/**
+ * Retroactive correction for a mistake only noticed after checkout (report
+ * review, days later) — superadmin-only. Same zero-time-charge fix, applied
+ * to an already-closed session that hasn't been corrected yet.
+ */
+export async function voidClosedSessionTime(
+  sessionId: string,
+  reason: string
+): Promise<ActionResult & { session?: Session }> {
+  const guard = await requireSuperadmin();
+  if (guard.error) return guard;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("void_closed_session_time", {
+    p_session_id: sessionId,
+    p_reason: reason,
+  });
+  if (error) return { error: error.message };
+
+  revalidatePath("/reports");
+  revalidatePath("/reports/history");
+  return { session: data ?? undefined };
 }
 
 /** Superadmin-only: how many closed sessions + how much revenue a bulk-delete range would remove. */

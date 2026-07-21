@@ -1,5 +1,8 @@
 "use client";
 
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
+import { AlertTriangle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -7,8 +10,10 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { formatMoney } from "@/lib/format";
+import { voidClosedSessionTime } from "@/app/actions/sessions";
 import type { OrderItem, PaymentMethod, Session } from "@/lib/types/database";
 import type { DictKey } from "@/lib/i18n/dictionary";
 
@@ -44,6 +49,9 @@ export function SessionDetailModal({
   tableName,
   openedByName,
   closedByName,
+  voidedByName,
+  isSuperadmin,
+  onVoided,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -51,8 +59,31 @@ export function SessionDetailModal({
   tableName: string;
   openedByName: string;
   closedByName: string;
+  voidedByName?: string;
+  isSuperadmin?: boolean;
+  onVoided?: (session: Session) => void;
 }) {
   const { t, lang } = useLang();
+  const [showVoidForm, setShowVoidForm] = useState(false);
+  const [voidReason, setVoidReason] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  function submitVoid() {
+    if (voidReason.trim().length === 0) {
+      toast.error(t("void_reason_required"));
+      return;
+    }
+    startTransition(async () => {
+      const result = await voidClosedSessionTime(session.id, voidReason.trim());
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(t("toast_saved"));
+      setShowVoidForm(false);
+      if (result.session) onVoided?.(result.session);
+    });
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -61,6 +92,19 @@ export function SessionDetailModal({
           <DialogTitle>{tableName}</DialogTitle>
           <DialogDescription>{fmtDateTime(session.started_at)}</DialogDescription>
         </DialogHeader>
+
+        {session.void_reason && (
+          <div className="rounded-xl border border-[#f0dfa8] bg-[#fbf6e7] p-3 px-3.5 text-[12.5px]">
+            <div className="flex items-center gap-1.5 font-semibold text-warning mb-1">
+              <AlertTriangle size={14} className="flex-none" />
+              {t("void_badge")}
+            </div>
+            <div className="text-[#4a4d44]">{session.void_reason}</div>
+            <div className="text-muted-foreground mt-1">
+              {t("void_by")}: {voidedByName ?? "—"} · {fmtDateTime(session.voided_at)}
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-3 bg-background rounded-xl p-3.5 px-4 text-[13px]">
           <div>
@@ -138,6 +182,38 @@ export function SessionDetailModal({
             <span className="font-mono">{session.id.slice(0, 8)}</span>
           </div>
         </div>
+
+        {isSuperadmin && !session.void_reason && (
+          <div className="border-t border-[#eeece5] pt-3">
+            {showVoidForm ? (
+              <div className="flex flex-col gap-2">
+                <textarea
+                  value={voidReason}
+                  onChange={(e) => setVoidReason(e.target.value)}
+                  placeholder={t("void_reason_ph")}
+                  rows={2}
+                  className="w-full rounded-lg border border-border bg-card p-2.5 text-[13px] outline-none resize-none"
+                />
+                <div className="flex gap-2">
+                  <Button variant="destructive" loading={pending} onClick={submitVoid} className="flex-1 h-auto py-2.5">
+                    {t("void_confirm")}
+                  </Button>
+                  <Button variant="ghost" disabled={pending} onClick={() => setShowVoidForm(false)} className="h-auto py-2.5">
+                    {t("cancel")}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowVoidForm(true)}
+                className="text-[12.5px] font-semibold text-destructive cursor-pointer bg-transparent border-none"
+              >
+                {t("void_action")}
+              </button>
+            )}
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

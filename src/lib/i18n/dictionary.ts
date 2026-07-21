@@ -115,6 +115,16 @@ export const dictionary = {
     no_food_items: "No food or drinks ordered",
     session_ref: "Session ref",
 
+    void_link: "Billing error — void the time charge",
+    void_link_cancel: "Cancel void, charge normally",
+    void_reason_label: "Reason",
+    void_reason_ph: "e.g. staff forgot to check out overnight",
+    void_reason_required: "A reason is required.",
+    void_confirm: "Void & check out",
+    void_action: "Void time charge",
+    void_badge: "Billing corrected",
+    void_by: "Corrected by",
+
     adm_sub: "Manage who can access the POS.",
     adm_create: "Create admin",
     adm_create_title: "Create admin",
@@ -328,6 +338,17 @@ export const dictionary = {
     food_items: "အစားအသောက် စာရင်း",
     no_food_items: "အစားအသောက် မမှာယူထားပါ",
     session_ref: "မှတ်တမ်း ID",
+
+    // NOTE: draft translation — please have the client confirm wording.
+    void_link: "ငွေတောင်းခံမှု အမှား — အချိန်ကြေး ပယ်ဖျက်ရန်",
+    void_link_cancel: "ပယ်ဖျက်မှု ရပ်ပြီး ပုံမှန်အတိုင်း တွက်ရန်",
+    void_reason_label: "အကြောင်းရင်း",
+    void_reason_ph: "ဥပမာ - ဝန်ထမ်းက ညအိပ် checkout လုပ်ရန် မေ့သွားသည်",
+    void_reason_required: "အကြောင်းရင်း ဖြည့်ရန် လိုအပ်ပါသည်။",
+    void_confirm: "ပယ်ဖျက်ပြီး Checkout လုပ်ရန်",
+    void_action: "အချိန်ကြေး ပယ်ဖျက်ရန်",
+    void_badge: "ငွေတောင်းခံမှု ပြင်ဆင်ပြီး",
+    void_by: "ပြင်ဆင်သူ",
 
     adm_sub: "POS ကို မည်သူဝင်ရောက်နိုင်သည်ကို စီမံပါ။",
     adm_create: "အက်ဒမင် ဖန်တီးရန်",

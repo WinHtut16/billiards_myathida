@@ -29,6 +29,7 @@ export function SessionHistoryPage({
   sessions,
   tables,
   adminNames,
+  isSuperadmin,
 }: {
   range: Range;
   month?: number;
@@ -36,11 +37,18 @@ export function SessionHistoryPage({
   sessions: ClosedSession[];
   tables: PoolTable[];
   adminNames: Record<string, string>;
+  isSuperadmin?: boolean;
 }) {
   const { t, lang } = useLang();
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [rows, setRows] = useState(sessions);
   const [detailTarget, setDetailTarget] = useState<ClosedSession | null>(null);
+
+  function handleVoided(updated: Session) {
+    setRows((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)));
+    setDetailTarget((prev) => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev));
+  }
 
   const now = new Date();
   const activeMonth = month ?? now.getMonth() + 1;
@@ -49,7 +57,7 @@ export function SessionHistoryPage({
   const tableName = useMemo(() => new Map(tables.map((tb) => [tb.id, tb.name])), [tables]);
 
   const q = query.toLowerCase();
-  const filtered = sessions.filter((s) => {
+  const filtered = rows.filter((s) => {
     if (!q) return true;
     const tn = (tableName.get(s.table_id) ?? "").toLowerCase();
     const method = s.payment_method ? t(METHOD_LABEL_KEY[s.payment_method]).toLowerCase() : "";
@@ -128,6 +136,11 @@ export function SessionHistoryPage({
                     · {s.billed_minutes} {t("min_short")} · {adminNames[s.opened_by] ?? "—"}
                   </div>
                 </div>
+                {s.void_reason && (
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#fbf6e7] text-warning flex-none">
+                    {t("void_badge")}
+                  </span>
+                )}
                 <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#f0efe9] text-muted-foreground flex-none">
                   {s.payment_method ? t(METHOD_LABEL_KEY[s.payment_method]) : ""}
                 </span>
@@ -150,6 +163,9 @@ export function SessionHistoryPage({
           tableName={tableName.get(detailTarget.table_id) ?? ""}
           openedByName={adminNames[detailTarget.opened_by] ?? "—"}
           closedByName={detailTarget.closed_by ? adminNames[detailTarget.closed_by] ?? "—" : "—"}
+          voidedByName={detailTarget.voided_by ? adminNames[detailTarget.voided_by] ?? "—" : undefined}
+          isSuperadmin={isSuperadmin}
+          onVoided={handleVoided}
         />
       )}
     </div>
