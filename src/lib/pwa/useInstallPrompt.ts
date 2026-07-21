@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 export type InstallPlatform = "android" | "ios" | "macos" | "windows" | "other";
 
@@ -47,6 +47,63 @@ function subscribeStandalone(callback: () => void) {
   };
 }
 
+// `beforeinstallprompt` fires at MOST ONCE per page load, often before a
+// given component has mounted — e.g. it already fired on the dashboard
+// shell before the admin ever clicks through to /account. A per-component
+// useState+useEffect only catches it if that exact component instance
+// happened to be mounted at that moment, so every other useInstallPrompt()
+// consumer (Account page vs. the banner in AppShell) silently missed it and
+// only recovered on a full reload (which restarts the capture race on that
+// page).
+//
+// Fix: capture it into a single shared store. A plain module-scope `let`
+// is NOT reliable here — Next's per-route chunking can inline this small
+// module separately into each route's own JS chunk rather than deduping it
+// into one shared chunk, so two "module-level singletons" can silently end
+// up as two different closures with two different variables (confirmed via
+// a `window.__probe` test: the window object survives a client-side
+// navigation, but a module-scope `let` did not carry its value across
+// pages). `window` itself is the one thing guaranteed to be the same object
+// regardless of how many copies of this module's code exist, so the actual
+// state lives there instead.
+interface PwaGlobalStore {
+  deferredEvent: BeforeInstallPromptEvent | null;
+  listeners: Set<() => void>;
+}
+
+declare global {
+  var __mtPwaStore: PwaGlobalStore | undefined;
+}
+
+function getStore(): PwaGlobalStore {
+  if (!window.__mtPwaStore) {
+    const store: PwaGlobalStore = { deferredEvent: null, listeners: new Set() };
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      store.deferredEvent = e as BeforeInstallPromptEvent;
+      store.listeners.forEach((cb) => cb());
+    });
+    window.addEventListener("appinstalled", () => {
+      store.deferredEvent = null;
+      store.listeners.forEach((cb) => cb());
+    });
+    window.__mtPwaStore = store;
+  }
+  return window.__mtPwaStore;
+}
+
+function subscribeDeferred(callback: () => void) {
+  const { listeners } = getStore();
+  listeners.add(callback);
+  return () => listeners.delete(callback);
+}
+function getDeferredSnapshot() {
+  return getStore().deferredEvent;
+}
+function getDeferredServerSnapshot() {
+  return null;
+}
+
 /**
  * Cross-platform "install this app" state. Android/desktop-Chromium fire
  * `beforeinstallprompt`, which we capture and can trigger programmatically
@@ -54,38 +111,23 @@ function subscribeStandalone(callback: () => void) {
  * requires the manual Share/File-menu steps — so callers should show
  * instructions instead of a button when `canPrompt` is false there.
  *
- * platform/isStandalone read via useSyncExternalStore (not a plain
- * effect+setState) — this is genuinely external browser state, and
- * useSyncExternalStore is the primitive that avoids the server/client
- * snapshot mismatch without a synchronous setState-in-effect.
+ * Everything here reads via useSyncExternalStore (not effect+setState) —
+ * this is all genuinely external browser state, and useSyncExternalStore is
+ * the primitive that avoids both the server/client snapshot mismatch and
+ * (for the deferred prompt event specifically) the mount-order race above.
  */
 export function useInstallPrompt() {
   const platform = useSyncExternalStore(noopSubscribe, detectPlatform, platformServerSnapshot);
   const isStandalone = useSyncExternalStore(subscribeStandalone, isStandaloneSnapshot, isStandaloneServerSnapshot);
-  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
-
-  useEffect(() => {
-    function onBeforeInstallPrompt(e: Event) {
-      e.preventDefault();
-      setDeferred(e as BeforeInstallPromptEvent);
-    }
-    function onInstalled() {
-      setDeferred(null);
-    }
-
-    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
-  }, []);
+  const deferred = useSyncExternalStore(subscribeDeferred, getDeferredSnapshot, getDeferredServerSnapshot);
 
   const promptInstall = useCallback(async () => {
     if (!deferred) return;
     await deferred.prompt();
     await deferred.userChoice;
-    setDeferred(null);
+    const store = getStore();
+    store.deferredEvent = null;
+    store.listeners.forEach((cb) => cb());
   }, [deferred]);
 
   return {
