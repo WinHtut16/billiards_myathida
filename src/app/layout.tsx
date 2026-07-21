@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Mono, Noto_Sans_Myanmar } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
 import type { Lang } from "@/lib/i18n/dictionary";
 import { Toaster } from "@/components/ui/sonner";
+import { SWRegister } from "@/components/pwa/SWRegister";
 
 const plexSans = IBM_Plex_Sans({
   variable: "--font-sans",
@@ -27,6 +28,15 @@ const notoMyanmar = Noto_Sans_Myanmar({
 export const metadata: Metadata = {
   title: "MyaThida Billiards — Admin POS",
   description: "Table sessions, orders and reports for MyaThida Billiards.",
+  appleWebApp: {
+    capable: true,
+    title: "MyaThida",
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#2f6d4f",
 };
 
 export default async function RootLayout({
@@ -45,6 +55,7 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <LanguageProvider initialLang={initialLang}>{children}</LanguageProvider>
         <Toaster position="bottom-center" />
+        <SWRegister />
       </body>
     </html>
   );

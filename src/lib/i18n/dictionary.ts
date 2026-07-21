@@ -204,6 +204,16 @@ export const dictionary = {
     delete_history_none: "No sessions found in this range.",
     delete_history_too_recent: "Cutoff must be at least 7 days in the past.",
     toast_history_deleted: "Deleted {count} sessions",
+
+    pwa_install: "Install app",
+    pwa_banner_text: "Install this app on your device for quick access.",
+    pwa_how: "How?",
+    pwa_dismiss: "Dismiss",
+    pwa_ios_title: "Add to Home Screen",
+    pwa_ios_steps: "Tap the Share icon in Safari, then choose \"Add to Home Screen\".",
+    pwa_mac_title: "Add to Dock",
+    pwa_mac_steps: "In Safari's menu bar, choose File → \"Add to Dock\".",
+    pwa_installed: "App installed on this device",
   },
   my: {
     brandTag: "အက်ဒမင် POS",
@@ -408,6 +418,17 @@ export const dictionary = {
     delete_history_none: "ဤကာလအတွင်း မှတ်တမ်း မတွေ့ပါ။",
     delete_history_too_recent: "ရက်စွဲသည် အနည်းဆုံး ၇ ရက် ကျော်ပြီးဖြစ်ရမည်။",
     toast_history_deleted: "မှတ်တမ်း {count} ခု ဖျက်ပြီးပါပြီ",
+
+    // NOTE: draft translation — please have the client confirm wording.
+    pwa_install: "အက်ပ် ထည့်သွင်းရန်",
+    pwa_banner_text: "လျင်မြန်စွာ ဝင်ရောက်နိုင်ရန် ဤအက်ပ်ကို သင့်စက်ပေါ် ထည့်သွင်းပါ။",
+    pwa_how: "မည်သို့လုပ်ရမလဲ?",
+    pwa_dismiss: "ပိတ်ရန်",
+    pwa_ios_title: "ပင်မစာမျက်နှာသို့ ထည့်ရန်",
+    pwa_ios_steps: "Safari ရှိ Share ခလုတ်ကို နှိပ်ပြီး \"Add to Home Screen\" ကို ရွေးပါ။",
+    pwa_mac_title: "Dock သို့ ထည့်ရန်",
+    pwa_mac_steps: "Safari ၏ menu bar တွင် File → \"Add to Dock\" ကို ရွေးပါ။",
+    pwa_installed: "ဤစက်ပေါ်တွင် အက်ပ် ထည့်သွင်းပြီးဖြစ်သည်",
   },
 } satisfies Record<Lang, Record<string, string>>;
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { LangToggleButton } from "@/components/shell/LangToggleButton";
+import { InstallBanner } from "@/components/pwa/InstallBanner";
 
 export function AuthLayout({
   businessName,
@@ -52,6 +53,8 @@ export function AuthLayout({
           {children}
         </div>
       </div>
+
+      <InstallBanner />
     </div>
   );
 }
