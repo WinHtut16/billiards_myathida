@@ -80,18 +80,22 @@ export async function checkoutSession(
  * Checkout-time billing correction: any active admin (same trust level as
  * checkout_session/the 1-block waive — the admin catching their own mistake
  * in the moment). Zeroes the time charge, keeps any real food revenue,
- * requires a reason. See supabase/migrations/0006_void_session_time.sql.
+ * requires a reason. `voidFood` additionally zeroes food_total and restocks
+ * every order_items line — for the edge case where the whole session (food
+ * included) was a mistake. See supabase/migrations/0006_void_session_time.sql.
  */
 export async function voidActiveSession(
   sessionId: string,
   paymentMethod: PaymentMethod,
-  reason: string
+  reason: string,
+  voidFood = false
 ): Promise<ActionResult & { session?: Session }> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("void_active_session", {
     p_session_id: sessionId,
     p_payment_method: paymentMethod,
     p_reason: reason,
+    p_void_food: voidFood,
   });
   if (error) return { error: error.message };
 
@@ -103,11 +107,13 @@ export async function voidActiveSession(
 /**
  * Retroactive correction for a mistake only noticed after checkout (report
  * review, days later) — superadmin-only. Same zero-time-charge fix, applied
- * to an already-closed session that hasn't been corrected yet.
+ * to an already-closed session that hasn't been corrected yet. `voidFood`
+ * additionally zeroes food_total and restocks the order.
  */
 export async function voidClosedSessionTime(
   sessionId: string,
-  reason: string
+  reason: string,
+  voidFood = false
 ): Promise<ActionResult & { session?: Session }> {
   const guard = await requireSuperadmin();
   if (guard.error) return guard;
@@ -116,6 +122,7 @@ export async function voidClosedSessionTime(
   const { data, error } = await supabase.rpc("void_closed_session_time", {
     p_session_id: sessionId,
     p_reason: reason,
+    p_void_food: voidFood,
   });
   if (error) return { error: error.message };
 

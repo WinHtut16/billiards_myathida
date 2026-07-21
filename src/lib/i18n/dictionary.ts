@@ -124,6 +124,8 @@ export const dictionary = {
     void_action: "Void time charge",
     void_badge: "Billing corrected",
     void_by: "Corrected by",
+    void_food_checkbox: "Whole session was a mistake — also void food/drink and restock",
+    void_food_badge: "food voided, stock restored",
 
     adm_sub: "Manage who can access the POS.",
     adm_create: "Create admin",
@@ -349,6 +351,9 @@ export const dictionary = {
     void_action: "အချိန်ကြေး ပယ်ဖျက်ရန်",
     void_badge: "ငွေတောင်းခံမှု ပြင်ဆင်ပြီး",
     void_by: "ပြင်ဆင်သူ",
+    // NOTE: draft translation — please have the client confirm wording.
+    void_food_checkbox: "Session တစ်ခုလုံး အမှားဖြစ်ပါက — အစားအသောက်ငွေကိုပါ ပယ်ဖျက်ပြီး Stock ပြန်ထည့်ရန်",
+    void_food_badge: "အစားအသောက် ပယ်ဖျက်ပြီး Stock ပြန်ရောက်",
 
     adm_sub: "POS ကို မည်သူဝင်ရောက်နိုင်သည်ကို စီမံပါ။",
     adm_create: "အက်ဒမင် ဖန်တီးရန်",

@@ -66,6 +66,7 @@ export function SessionDetailModal({
   const { t, lang } = useLang();
   const [showVoidForm, setShowVoidForm] = useState(false);
   const [voidReason, setVoidReason] = useState("");
+  const [voidFood, setVoidFood] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function submitVoid() {
@@ -74,7 +75,7 @@ export function SessionDetailModal({
       return;
     }
     startTransition(async () => {
-      const result = await voidClosedSessionTime(session.id, voidReason.trim());
+      const result = await voidClosedSessionTime(session.id, voidReason.trim(), voidFood);
       if (result.error) {
         toast.error(result.error);
         return;
@@ -98,6 +99,9 @@ export function SessionDetailModal({
             <div className="flex items-center gap-1.5 font-semibold text-warning mb-1">
               <AlertTriangle size={14} className="flex-none" />
               {t("void_badge")}
+              {session.order_items.length > 0 && session.food_total === 0 && (
+                <span className="font-normal text-muted-foreground">· {t("void_food_badge")}</span>
+              )}
             </div>
             <div className="text-[#4a4d44]">{session.void_reason}</div>
             <div className="text-muted-foreground mt-1">
@@ -194,6 +198,15 @@ export function SessionDetailModal({
                   rows={2}
                   className="w-full rounded-lg border border-border bg-card p-2.5 text-[13px] outline-none resize-none"
                 />
+                <label className="flex items-start gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={voidFood}
+                    onChange={(e) => setVoidFood(e.target.checked)}
+                    className="w-4 h-4 accent-warning cursor-pointer mt-0.5"
+                  />
+                  <span className="text-[12.5px] text-[#4a4d44]">{t("void_food_checkbox")}</span>
+                </label>
                 <div className="flex gap-2">
                   <Button variant="destructive" loading={pending} onClick={submitVoid} className="flex-1 h-auto py-2.5">
                     {t("void_confirm")}

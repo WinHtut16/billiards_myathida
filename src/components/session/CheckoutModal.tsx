@@ -57,13 +57,15 @@ export function CheckoutModal({
   const [waive, setWaive] = useState(false);
   const [voidMode, setVoidMode] = useState(!!isStale);
   const [voidReason, setVoidReason] = useState("");
+  const [voidFood, setVoidFood] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const canWaive = waivableMin > 0;
   const effectiveWaive = canWaive && waive;
   const shownBilledMin = effectiveWaive ? billedMin - waivableMin : billedMin;
   const shownTimeCharge = voidMode ? timeCharge : effectiveWaive ? timeCharge - waiveAmount : timeCharge;
-  const shownTotal = voidMode ? foodTotal : effectiveWaive ? total - waiveAmount : total;
+  const shownFoodTotal = voidMode && voidFood ? 0 : foodTotal;
+  const shownTotal = voidMode ? shownFoodTotal : effectiveWaive ? total - waiveAmount : total;
 
   function confirm() {
     if (voidMode && voidReason.trim().length === 0) {
@@ -72,7 +74,7 @@ export function CheckoutModal({
     }
     startTransition(async () => {
       const result = voidMode
-        ? await voidActiveSession(sessionId, method, voidReason.trim())
+        ? await voidActiveSession(sessionId, method, voidReason.trim(), voidFood)
         : await checkoutSession(sessionId, method, effectiveWaive ? 1 : 0);
       if (result.error) {
         toast.error(result.error);
@@ -113,7 +115,9 @@ export function CheckoutModal({
           )}
           <div className="flex justify-between text-[13px] mb-2.5">
             <span className="text-muted-foreground">{t("food_total")}</span>
-            <span className="font-semibold font-mono">{formatMoney(foodTotal, lang)}</span>
+            <span className={cn("font-semibold font-mono", voidMode && voidFood && "line-through text-muted-foreground")}>
+              {formatMoney(foodTotal, lang)}
+            </span>
           </div>
           <div className="flex justify-between items-center border-t border-border pt-2.5">
             <span className="text-[15px] font-bold">{t("amount_due")}</span>
@@ -149,6 +153,15 @@ export function CheckoutModal({
               rows={2}
               className="w-full rounded-lg border border-border bg-card p-2.5 text-[13px] outline-none resize-none"
             />
+            <label className="flex items-start gap-2 cursor-pointer select-none mt-2">
+              <input
+                type="checkbox"
+                checked={voidFood}
+                onChange={(e) => setVoidFood(e.target.checked)}
+                className="w-4 h-4 accent-warning cursor-pointer mt-0.5"
+              />
+              <span className="text-[12.5px] text-[#4a4d44]">{t("void_food_checkbox")}</span>
+            </label>
           </div>
         )}
 
