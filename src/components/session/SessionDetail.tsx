@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Minus, Plus, Wallet } from "lucide-react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
-import { useRealtimeRefresh } from "@/lib/supabase/useRealtimeRefresh";
+import { useAutoRefresh } from "@/lib/hooks/useAutoRefresh";
 import { computeBill } from "@/lib/billing/computeBill";
 import { formatClock, formatMoney } from "@/lib/format";
 import { addOrderItem, removeOrderItem } from "@/app/actions/sessions";
@@ -37,10 +37,7 @@ export function SessionDetail({
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  useRealtimeRefresh([
-    { table: "sessions", filter: `id=eq.${session.id}` },
-    { table: "order_items", filter: `session_id=eq.${session.id}` },
-  ]);
+  useAutoRefresh();
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);

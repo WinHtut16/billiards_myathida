@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { dictionary, type DictKey, type Lang } from "./dictionary";
-import { createClient } from "@/lib/supabase/client";
+import { setPreferredLang } from "@/app/actions/language";
 
 interface LanguageContextValue {
   lang: Lang;
@@ -49,9 +49,10 @@ export function LanguageProvider({
         const next: Lang = lang === "en" ? "my" : "en";
         setLang(next);
         persist(next);
-        createClient()
-          .rpc("set_preferred_lang", { lang: next })
-          .then(() => {}, () => {});
+        // Fire-and-forget through a server action. Calling Supabase from the
+        // browser is refused on several Myanmar networks, so this used to be a
+        // silent no-op for exactly the users it was meant to serve.
+        void setPreferredLang(next);
       },
     }),
     [lang]

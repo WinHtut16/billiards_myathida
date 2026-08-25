@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useLang } from "@/lib/i18n/LanguageProvider";
-import { useRealtimeRefresh } from "@/lib/supabase/useRealtimeRefresh";
+import { useAutoRefresh } from "@/lib/hooks/useAutoRefresh";
 import { computeBill } from "@/lib/billing/computeBill";
 import { formatMoney } from "@/lib/format";
 import { startSession } from "@/app/actions/sessions";
@@ -30,7 +30,7 @@ export function Dashboard({
   const [now, setNow] = useState(() => Date.now());
   const [startingId, setStartingId] = useState<string | null>(null);
 
-  useRealtimeRefresh([{ table: "sessions" }, { table: "order_items" }]);
+  useAutoRefresh();
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
