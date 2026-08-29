@@ -23,6 +23,29 @@
 --   drop schema billiards cascade;  -- destroys all billiards data
 -- ============================================================
 
+-- ── Refuse to run in the wrong project ──────────────────────────────────────
+-- This belongs in the FUTSAL project (mmyjtvlnuizpwktpkuij), which holds the
+-- shared auth.users and the app_access grants. Running it in the old billiards
+-- project (bvxovbuvqdqsvbpahrsy) would create the schema successfully and then
+-- fail later in ways that point nowhere near the cause, because the helpers it
+-- binds to do not exist there.
+--
+-- Checked before anything is created, so a wrong-project run changes nothing.
+do $$
+begin
+  if to_regclass('public.app_access') is null
+     or to_regprocedure('public.has_app_access(text)') is null
+     or to_regprocedure('public.app_role(text)') is null then
+    raise exception
+      'Wrong project. This must run in the futsal Supabase project, where app-access-migration.sql has already been applied. Nothing was created.';
+  end if;
+
+  if to_regclass('billiards.sessions') is not null then
+    raise exception
+      'The billiards schema already exists here. This migration is not re-runnable - to start over, run: drop schema billiards cascade;';
+  end if;
+end $$;
+
 create schema if not exists billiards;
 
 -- PostgREST needs to see the schema. This alone is not enough: also add
