@@ -2,72 +2,19 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { normalizePhone, phoneToEmail } from "@/lib/phone";
 
 export interface ActionResult {
   error?: string;
 }
 
-export async function login(formData: FormData): Promise<ActionResult> {
-  const identifier = String(formData.get("email") ?? "").trim();
-  const password = String(formData.get("password") ?? "");
+/**
+ * Sign-in, forgot-password and set-new-password used to live here. They are
+ * gone: this app is a zone behind the shared admin portal, and the hub owns the
+ * one login for all three businesses. Password recovery goes through the hub's
+ * /admin/forgot-password, which reaches the same Supabase project.
+ */
 
-  if (!identifier || !password) {
-    return { error: "Enter your email or phone and password." };
-  }
-
-  // Superadmins sign in with a real email; admins have no email and sign
-  // in with their phone number instead — translated to the same synthetic
-  // address used at account creation (src/lib/phone.ts).
-  const email = identifier.includes("@") ? identifier : phoneToEmail(normalizePhone(identifier));
-
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-
-  if (error) {
-    return { error: "Incorrect email/phone or password." };
-  }
-
-  redirect("/dashboard");
-}
-
-export async function requestPasswordReset(formData: FormData): Promise<ActionResult> {
-  const email = String(formData.get("email") ?? "").trim();
-  if (!email) return { error: "Enter your email." };
-
-  const supabase = await createClient();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-
-  // Always behave the same whether or not the account exists, so we don't
-  // leak which emails have accounts.
-  await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${siteUrl}/auth/confirm`,
-  });
-
-  return {};
-}
-
-export async function updatePassword(formData: FormData): Promise<ActionResult> {
-  const password = String(formData.get("password") ?? "");
-  const confirm = String(formData.get("confirm") ?? "");
-
-  if (password.length < 8) {
-    return { error: "Password must be at least 8 characters." };
-  }
-  if (password !== confirm) {
-    return { error: "Passwords don't match." };
-  }
-
-  const supabase = await createClient();
-  const { error } = await supabase.auth.updateUser({ password });
-  if (error) {
-    return { error: error.message };
-  }
-
-  redirect("/dashboard");
-}
-
-/** Change-password from the My Account page, while already signed in — no redirect. */
+/** Change-password from the My Account page, while already signed in. */
 export async function changeOwnPassword(formData: FormData): Promise<ActionResult> {
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
@@ -91,5 +38,13 @@ export async function changeOwnPassword(formData: FormData): Promise<ActionResul
 export async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect("/login");
+
+  // Deliberately redirects INTO this zone rather than to the hub's login.
+  //
+  // redirect() resolves against this app's basePath, so "/admin/login" would
+  // become "/admin/billiards/admin/login". Landing on /dashboard with the
+  // session already cleared means the proxy immediately bounces the browser out
+  // to /admin/login with a relative Location — which is the one redirect that
+  // reliably escapes the basePath. One extra hop, no path arithmetic.
+  redirect("/dashboard");
 }

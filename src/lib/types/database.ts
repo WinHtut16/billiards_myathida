@@ -98,8 +98,18 @@ export type StockMovement = {
 
 type NoRelationships = { Relationships: [] };
 
+/**
+ * NOTE the schema key is `billiards`, not `public`.
+ *
+ * These tables live in the billiards schema of the shared futsal Supabase
+ * project, and the client is created with db:{schema:'billiards'}. The
+ * supabase-js generics look the schema name up as a key of this type, so if
+ * this said `public` while the client said `billiards`, every .from() and
+ * .rpc() would silently collapse to `never` and produce a wall of unrelated
+ * type errors. The two must always agree.
+ */
 export type Database = {
-  public: {
+  billiards: {
     Tables: {
       admins: { Row: Admin; Insert: Partial<Admin> & { id: string; full_name: string; role: Role }; Update: Partial<Admin> } & NoRelationships;
       pool_tables: { Row: PoolTable; Insert: Partial<PoolTable> & { name: string }; Update: Partial<PoolTable> } & NoRelationships;
@@ -121,6 +131,10 @@ export type Database = {
       adjust_stock: { Args: { p_menu_item_id: string; p_delta: number; p_reason?: "restock" | "adjustment" }; Returns: MenuItem };
       set_preferred_lang: { Args: { lang: Lang }; Returns: void };
       update_own_profile: { Args: { p_full_name: string; p_phone: string | null }; Returns: void };
+      // Authorization now comes from the shared per-business grants in the
+      // public schema; these two wrap it so RLS and app code cannot disagree.
+      is_active_admin: { Args: Record<string, never>; Returns: boolean };
+      is_superadmin: { Args: Record<string, never>; Returns: boolean };
     };
   };
 };

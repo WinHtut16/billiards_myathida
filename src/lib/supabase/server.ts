@@ -10,6 +10,12 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      // This project's tables live in the `billiards` schema of the shared
+      // futsal Supabase project, not in `public`. Both .from() and .rpc() honour
+      // this. The schema must ALSO be listed under Settings > API > Exposed
+      // schemas in the dashboard, or every call comes back 404 with no
+      // explanation.
+      db: { schema: "billiards" },
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -34,6 +40,9 @@ export function createServiceClient() {
   return createSupabaseClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
+    {
+      db: { schema: "billiards" },
+      auth: { autoRefreshToken: false, persistSession: false },
+    }
   );
 }

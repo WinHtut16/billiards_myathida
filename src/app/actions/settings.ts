@@ -38,7 +38,6 @@ export async function updateSettings(formData: FormData): Promise<ActionResult> 
 
   if (error) return { error: error.message };
   revalidatePath("/settings");
-  revalidatePath("/login");
   return {};
 }
 

@@ -10,7 +10,7 @@ export default async function AppGroupLayout({ children }: { children: React.Rea
   // case of a valid Supabase Auth session with no matching admins row
   // (e.g. account disabled or removed after the cookie was issued).
   if (!admin || !admin.is_active) {
-    redirect("/login");
+    redirect("/admin/apps");
   }
 
   return (

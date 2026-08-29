@@ -8,7 +8,6 @@ import { useLang } from "@/lib/i18n/LanguageProvider";
 import { LangToggleButton } from "@/components/shell/LangToggleButton";
 import { logout } from "@/app/actions/auth";
 import { cn } from "@/lib/utils";
-import { InstallBanner } from "@/components/pwa/InstallBanner";
 import type { DictKey } from "@/lib/i18n/dictionary";
 
 interface NavItem {
@@ -171,7 +170,6 @@ export function AppShell({
         })}
       </nav>
 
-      <InstallBanner offsetForBottomNav />
     </div>
   );
 }

@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
-import { InstallAppRow } from "@/components/pwa/InstallAppRow";
 import type { Admin } from "@/lib/types/database";
 
 interface FormState {
@@ -57,7 +56,6 @@ export function AccountPage({ admin }: { admin: Admin }) {
 
   return (
     <div className="max-w-[520px] mx-auto flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <InstallAppRow />
 
       <form action={profileAction} className="bg-card border border-border rounded-[14px] p-5 flex flex-col gap-4">
         <div className="text-[15px] font-bold">{t("myaccount_profile")}</div>

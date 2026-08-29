@@ -4,6 +4,6 @@ import { getCurrentAdmin } from "@/lib/data/admin";
 
 export default async function Account() {
   const admin = await getCurrentAdmin();
-  if (!admin) redirect("/login");
+  if (!admin) redirect("/admin/apps");
   return <AccountPage admin={admin} />;
 }

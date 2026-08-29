@@ -5,7 +5,6 @@ import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
 import type { Lang } from "@/lib/i18n/dictionary";
 import { Toaster } from "@/components/ui/sonner";
-import { SWRegister } from "@/components/pwa/SWRegister";
 
 const plexSans = IBM_Plex_Sans({
   variable: "--font-sans",
@@ -55,7 +54,6 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <LanguageProvider initialLang={initialLang}>{children}</LanguageProvider>
         <Toaster position="bottom-center" />
-        <SWRegister />
       </body>
     </html>
   );

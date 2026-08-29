@@ -36,6 +36,6 @@ describe("isValidMyanmarPhone", () => {
 
 describe("phoneToEmail", () => {
   it("builds the synthetic email from digits", () => {
-    expect(phoneToEmail("091234567")).toBe("091234567@myathida.local");
+    expect(phoneToEmail("091234567")).toBe("091234567@akoatp-staff.com");
   });
 });
