@@ -17,6 +17,16 @@ const nextConfig: NextConfig = {
    * http://localhost:3000/admin/billiards, not /.
    */
   basePath: "/admin/billiards",
+
+  /**
+   * Do not emit trailing-slash redirects.
+   *
+   * Behind the hub's rewrite, a 308 issued here is returned to the browser as
+   * if the hub had sent it, pointing at a path the hub then rewrites back to
+   * this app - a loop the browser ends with ERR_TOO_MANY_REDIRECTS. The proxy
+   * in front decides canonical URLs; this app should not have an opinion.
+   */
+  skipTrailingSlashRedirect: true,
 };
 
 export default nextConfig;
