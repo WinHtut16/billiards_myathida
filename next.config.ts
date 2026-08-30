@@ -42,12 +42,16 @@ const nextConfig: NextConfig = {
    * These are the origins a browser can legitimately be on when it calls an
    * action here. ADD TO THIS LIST if the hub ever moves to another domain, or
    * every write in the POS breaks while every read keeps working.
+   *
+   * ZONE_SELF_HOST optionally adds this deployment's own hostname, for hitting
+   * it directly while debugging. It is read at build time, so it belongs in the
+   * hosting project's environment variables, not .env.local.
    */
   experimental: {
     serverActions: {
       allowedOrigins: [
-        "myathida-futsal.vercel.app",      // the hub - normal path for all staff
-        "myathida-billiards.netlify.app",  // this deployment, hit directly
+        "myathida-futsal.vercel.app", // the hub - how every staff member arrives
+        ...(process.env.ZONE_SELF_HOST ? [process.env.ZONE_SELF_HOST] : []),
       ],
     },
   },
