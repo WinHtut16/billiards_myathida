@@ -15,12 +15,29 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
     getSettings(),
   ]);
 
-  if (!session || session.status !== "active") {
+  // Three different failures all used to bounce to /dashboard identically.
+  // Say which one fired - the logs are the only way to tell them apart once
+  // this is running behind the hub.
+  if (!session) {
+    console.warn("[billiards] session page: no session visible for", id);
+    redirect("/dashboard");
+  }
+  if (session.status !== "active") {
+    console.warn("[billiards] session page:", id, "has status", session.status);
     redirect("/dashboard");
   }
 
   const table = tables.find((t) => t.id === session.table_id);
-  if (!table) redirect("/dashboard");
+  if (!table) {
+    console.warn(
+      "[billiards] session page: table",
+      session.table_id,
+      "not among",
+      tables.length,
+      "tables"
+    );
+    redirect("/dashboard");
+  }
 
   return (
     <SessionDetail

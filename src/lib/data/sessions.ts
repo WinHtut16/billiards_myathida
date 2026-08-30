@@ -14,11 +14,29 @@ export async function getSessionDetail(
   sessionId: string
 ): Promise<(Session & { order_items: OrderItem[] }) | null> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("sessions")
     .select("*, order_items(*)")
     .eq("id", sessionId)
     .single();
+
+  // Do not swallow this. The caller redirects to /dashboard when it gets null,
+  // so a broken query and a genuinely missing session look identical from the
+  // outside - the page just bounces with nothing to say why. PGRST116 is the
+  // real "no rows" case (including a row hidden by RLS); anything else is a
+  // fault worth seeing. Same lesson as the is_active_admin RPC.
+  if (error && error.code !== "PGRST116") {
+    console.error(
+      "[billiards] getSessionDetail failed:",
+      error.code,
+      error.message,
+      error.details ?? "",
+      error.hint ?? ""
+    );
+  } else if (error) {
+    console.warn("[billiards] getSessionDetail: no visible row for", sessionId);
+  }
+
   return (data as unknown as (Session & { order_items: OrderItem[] }) | null) ?? null;
 }
 
