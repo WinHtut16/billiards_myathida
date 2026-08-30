@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { cleanRouteParam } from "@/lib/route-param";
 import { SessionDetail } from "@/components/session/SessionDetail";
 import { getSessionDetail } from "@/lib/data/sessions";
 import { getAllTables } from "@/lib/data/tables";
@@ -6,7 +7,10 @@ import { getMenu } from "@/lib/data/menu";
 import { getSettings } from "@/lib/data/settings";
 
 export default async function SessionPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  // See cleanRouteParam: behind the hub's rewrite the RSC payload suffix
+  // survives into the parameter, so this arrives as "<uuid>.rsc".
+  const { id: rawId } = await params;
+  const id = cleanRouteParam(rawId);
 
   const [session, tables, { categories, items }, settings] = await Promise.all([
     getSessionDetail(id),
