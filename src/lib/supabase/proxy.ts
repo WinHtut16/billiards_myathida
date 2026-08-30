@@ -4,29 +4,39 @@ import { NextResponse, type NextRequest } from "next/server";
 /**
  * Zone-side auth guard.
  *
- * This app no longer owns a login. It is a zone behind the shared portal, so
- * the hub authenticates once for all three businesses and rewrites requests
- * here. The hub's own middleware already refuses anonymous traffic to
- * /admin/*, so in practice nothing unauthenticated reaches this file — the
- * checks below are defence in depth, for the case where someone reaches the
- * zone's own deployment URL directly.
+ * This app has no login of its own. The hub authenticates once for all three
+ * businesses and rewrites requests here, so the hub's middleware has already
+ * refused anonymous traffic and checked the billiards grant before anything
+ * reaches this file. These checks are defence in depth, and the guard against
+ * someone hitting this deployment's own URL directly.
  *
- * Two things behave differently from a standalone app:
+ * TWO THINGS BITE INSIDE A ZONE, both learned the hard way:
  *
- *   * request.nextUrl.pathname has the basePath stripped, so the paths matched
- *     below stay written as "/dashboard", not "/admin/billiards/dashboard".
+ * 1. request.nextUrl.pathname arrives with the basePath stripped, so paths are
+ *    matched here as "/dashboard", not "/admin/billiards/dashboard".
  *
- *   * Redirects out of this zone must be RELATIVE. NextResponse.redirect needs
- *     an absolute URL, and an absolute URL here would be built from this
- *     deployment's own hostname — bouncing the user off the hub origin and
- *     losing the session cookie with it. A bare Location header is resolved by
- *     the browser against the origin it is actually on, which is the hub.
+ * 2. EVERY redirect has to be built as an absolute URL on the PUBLIC host.
+ *    A relative Location gets the basePath prepended by Next - "/admin/apps"
+ *    went out as "/admin/billiards/admin/apps" and 404'd. And nextUrl.clone()
+ *    carries THIS deployment's hostname, which would bounce the user off the
+ *    hub origin and lose the session cookie with it. publicUrl() below reads
+ *    the forwarded host so both cases land back on the hub.
  */
 
 const SUPERADMIN_ONLY_PATHS = ["/admins", "/settings"];
 
-function redirectOutOfZone(location: string) {
-  return new NextResponse(null, { status: 307, headers: { Location: location } });
+/**
+ * Absolute URL on the host the browser actually used.
+ *
+ * Behind the hub's rewrite that is the hub (x-forwarded-host); hitting this
+ * deployment directly it is this deployment. Either way the redirect stays on
+ * the origin the user is already on, which is the only way the session cookie
+ * survives the hop.
+ */
+function publicUrl(request: NextRequest, path: string): string {
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const proto = request.headers.get("x-forwarded-proto") ?? "https";
+  return host ? `${proto}://${host}${path}` : path;
 }
 
 export async function updateSession(request: NextRequest) {
@@ -59,27 +69,39 @@ export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const basePath = request.nextUrl.basePath || "/admin/billiards";
 
-  // No session at all: the hub owns the login page.
   if (!user) {
     const next = encodeURIComponent(basePath + path + request.nextUrl.search);
-    return redirectOutOfZone(`/admin/login?next=${next}`);
+    return NextResponse.redirect(publicUrl(request, `/admin/login?next=${next}`));
   }
 
-  // Signed in, but with no grant for this business. Send them to the chooser
-  // rather than the hub's futsal dashboard, which they may equally not hold.
-  const { data: canUse } = await supabase.rpc("is_active_admin");
+  // Can this account use the billiards POS at all?
+  //
+  // The error is deliberately NOT swallowed. Discarding it made a broken RPC
+  // and a genuine denial look identical from the outside - the user was bounced
+  // to the chooser either way, with nothing to say which had happened.
+  const { data: canUse, error: accessError } = await supabase.rpc("is_active_admin");
+  if (accessError) {
+    console.error(
+      "[billiards] is_active_admin failed:",
+      accessError.code,
+      accessError.message,
+      accessError.details ?? "",
+      accessError.hint ?? ""
+    );
+    return NextResponse.redirect(publicUrl(request, "/admin/apps?error=billiards_check_failed"));
+  }
   if (canUse !== true) {
-    return redirectOutOfZone("/admin/apps");
+    return NextResponse.redirect(publicUrl(request, "/admin/apps?error=no_billiards_access"));
   }
 
   if (SUPERADMIN_ONLY_PATHS.some((p) => path.startsWith(p))) {
-    // Rank is per business: a billiards superadmin passes here without being a
-    // superadmin of futsal, and vice versa does not.
-    const { data: isSuper } = await supabase.rpc("is_superadmin");
+    const { data: isSuper, error: rankError } = await supabase.rpc("is_superadmin");
+    if (rankError) {
+      console.error("[billiards] is_superadmin failed:", rankError.code, rankError.message);
+    }
     if (isSuper !== true) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/dashboard";
-      return NextResponse.redirect(url);
+      // Stays inside the zone, so the basePath belongs on this one.
+      return NextResponse.redirect(publicUrl(request, `${basePath}/dashboard`));
     }
   }
 
