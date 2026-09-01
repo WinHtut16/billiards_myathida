@@ -5,7 +5,25 @@
  * handler knows nothing about pool halls, so adding a table later is a row
  * here rather than a change to the exporter.
  */
-export type Col = { key: string; header: string; width?: number };
+import type { Database } from "@/lib/types/database";
+
+type Tables = Database["billiards"]["Tables"];
+
+/**
+ * A column of one specific table.
+ *
+ * `key` is keyof that table's Row, not `string`. This is not tidiness: the
+ * first version of this file put grace_minutes on the Sessions sheet, and it
+ * lives on app_settings. `string` accepted it, the build passed, and the bug
+ * surfaced as "column sessions.grace_minutes does not exist" the first time a
+ * human pressed Download - which is exactly when a backup must not fail. Typed
+ * this way, tsc refuses it.
+ */
+export type Col<T extends keyof Tables> = {
+  key: keyof Tables[T]["Row"] & string;
+  header: string;
+  width?: number;
+};
 
 /**
  * The tables a backup may read. A union rather than `string` because this repo
@@ -23,20 +41,26 @@ export type ExportTable =
   | "app_settings"
   | "admins";
 
-export type TableSpec = {
+export type TableSpec<T extends ExportTable = ExportTable> = {
   sheet: string;
-  table: ExportTable;
-  orderCol: string;
+  table: T;
+  orderCol: keyof Tables[T]["Row"] & string;
   /**
    * null = snapshot table, always exported whole. Prices, tables, menu and
    * staff are current state - what you need to REBUILD the hall - so cutting
    * them to a date window would produce a backup you cannot restore from.
    */
-  filter: { col: string } | null;
-  columns: Col[];
+  filter: { col: keyof Tables[T]["Row"] & string } | null;
+  columns: Col<T>[];
 };
 
-export const SPECS: TableSpec[] = [
+/**
+ * Each entry is checked against its OWN table, which a plain TableSpec[] would
+ * not do - the union would let a sessions column satisfy a menu_items spec.
+ */
+type AnySpec = { [T in ExportTable]: TableSpec<T> }[ExportTable];
+
+export const SPECS: AnySpec[] = [
   {
     sheet: "Sessions",
     table: "sessions",
@@ -49,7 +73,6 @@ export const SPECS: TableSpec[] = [
       { key: "status", header: "Status", width: 12 },
       { key: "table_id", header: "Table ID", width: 38 },
       { key: "billed_minutes", header: "Billed Minutes", width: 15 },
-      { key: "grace_minutes", header: "Grace Minutes", width: 14 },
       { key: "waived_minutes", header: "Waived Minutes", width: 15 },
       { key: "time_charge", header: "Time Charge", width: 13 },
       { key: "food_total", header: "Food & Drink", width: 13 },
@@ -145,6 +168,7 @@ export const SPECS: TableSpec[] = [
       { key: "hourly_rate", header: "Hourly Rate", width: 13 },
       { key: "min_minutes", header: "Minimum Minutes", width: 16 },
       { key: "increment_minutes", header: "Increment Minutes", width: 17 },
+      { key: "grace_minutes", header: "Grace Minutes", width: 14 },
     ],
   },
   {

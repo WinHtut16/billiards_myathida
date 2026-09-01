@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { createClient } from "@/lib/supabase/server";
-import { SPECS, MY_OFFSET, type Bounds, type TableSpec } from "@/lib/data/export-spec";
+import { SPECS, MY_OFFSET, type Bounds } from "@/lib/data/export-spec";
 
 // exceljs needs Node APIs; the edge runtime cannot build the workbook.
 export const runtime = "nodejs";
@@ -32,7 +32,7 @@ function addDays(iso: string, n: number): string {
 
 async function fetchAll(
   db: BilliardsClient,
-  spec: TableSpec,
+  spec: (typeof SPECS)[number],
   bounds: Bounds,
 ): Promise<Record<string, unknown>[]> {
   const select = spec.columns.map((c) => c.key).join(",");
