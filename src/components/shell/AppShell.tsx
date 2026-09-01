@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Coffee, BarChart3, Users, Settings, LogOut, ChevronLeft } from "lucide-react";
+import { LayoutGrid, Coffee, BarChart3, Users, Settings, LogOut, ChevronLeft, Database, Grid2x2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { LangToggleButton } from "@/components/shell/LangToggleButton";
@@ -25,6 +25,7 @@ const NAV_ITEMS: NavItem[] = [
 const SUPERADMIN_NAV_ITEMS: NavItem[] = [
   { href: "/admins", labelKey: "nav_admins", icon: Users },
   { href: "/settings", labelKey: "nav_settings", icon: Settings },
+  { href: "/export", labelKey: "nav_export", icon: Database },
 ];
 
 function initials(name: string) {
@@ -62,6 +63,7 @@ export function AppShell({
     "/admins": t("nav_admins"),
     "/settings": t("nav_settings"),
     "/account": t("nav_account"),
+    "/export": t("nav_export"),
   };
   const isSessionRoute = pathname.startsWith("/session");
   const pageTitle = isSessionRoute ? "" : titleMap[pathname] ?? "";
@@ -96,6 +98,22 @@ export function AppShell({
           })}
         </nav>
         <div className="flex-1" />
+        {/*
+          A way out of this zone. Billiards had sign-out but no route back to
+          the portal, so an admin who also runs futsal or the game shop had to
+          edit the address bar.
+
+          A plain <a>, not next/link: this app sets basePath /admin/billiards,
+          and Link would rewrite /admin/apps to /admin/billiards/admin/apps -
+          the doubled-path shape that already 404'd here once.
+        */}
+        <a
+          href="/admin/apps"
+          className="flex items-center gap-2.5 px-2.5 py-2 mb-1 rounded-lg text-[13px] text-muted-foreground hover:bg-muted"
+        >
+          <Grid2x2 size={17} />
+          {t("nav_all_businesses")}
+        </a>
         <LangToggleButton variant="block" className="mb-2.5" />
         <div className="flex items-center gap-2.5 p-2.5 border-t border-[#eeece5] mt-0.5">
           <Link href="/account" className="flex items-center gap-2.5 min-w-0 flex-1">
