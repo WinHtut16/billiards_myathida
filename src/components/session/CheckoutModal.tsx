@@ -185,13 +185,20 @@ export function CheckoutModal({
           <Check size={18} />
           {voidMode ? t("void_confirm") : t("confirm_pay")}
         </Button>
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={() => setVoidMode((v) => !v)}
-          className="text-center text-[12.5px] font-semibold text-muted-foreground cursor-pointer bg-transparent border-none py-1"
+          className={cn(
+            "w-full h-auto py-2.5 text-[12.5px]",
+            voidMode
+              ? "text-muted-foreground"
+              : "border-[#f0dfa8] bg-[#fbf6e7] text-warning hover:bg-[#f7efd6]"
+          )}
         >
+          {!voidMode && <AlertTriangle size={14} />}
           {voidMode ? t("void_link_cancel") : t("void_link")}
-        </button>
+        </Button>
         <Button variant="ghost" onClick={() => onOpenChange(false)} className="w-full h-auto py-3 text-muted-foreground">
           {t("cancel")}
         </Button>

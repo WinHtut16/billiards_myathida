@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Minus, Plus, Wallet } from "lucide-react";
+import { Loader2, Minus, Plus, Wallet } from "lucide-react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { useAutoRefresh } from "@/lib/hooks/useAutoRefresh";
 import { computeBill } from "@/lib/billing/computeBill";
@@ -35,6 +35,7 @@ export function SessionDetail({
   const [now, setNow] = useState(() => Date.now());
   const [activeCat, setActiveCat] = useState(categories[0]?.id ?? "");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [pendingId, setPendingId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   useAutoRefresh();
@@ -58,21 +59,43 @@ export function SessionDetail({
   const stockById = useMemo(() => new Map(items.map((i) => [i.id, i.stock_qty])), [items]);
   const pickItems = items.filter((i) => i.is_active && i.category_id === activeCat);
 
+  // Fixed render order for the order lines: insertion time, id as tiebreaker.
+  // The server already orders the embedded relation, but a qty +/- is a row
+  // UPDATE and PostgREST's default row order can shift under it - sorting here
+  // guarantees a line never moves once it's on the ticket.
+  const orderLines = useMemo(
+    () =>
+      [...session.order_items].sort(
+        (a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)
+      ),
+    [session.order_items]
+  );
+
   function nameOf(item: { name_en: string; name_my: string }) {
     return lang === "en" ? item.name_en : item.name_my;
   }
 
   function handleAdd(menuItemId: string) {
+    setPendingId(menuItemId);
     startTransition(async () => {
-      const result = await addOrderItem(session.id, menuItemId);
-      if (result.error) toast.error(result.error);
+      try {
+        const result = await addOrderItem(session.id, menuItemId);
+        if (result.error) toast.error(result.error);
+      } finally {
+        setPendingId(null);
+      }
     });
   }
 
   function handleRemove(menuItemId: string) {
+    setPendingId(menuItemId);
     startTransition(async () => {
-      const result = await removeOrderItem(session.id, menuItemId);
-      if (result.error) toast.error(result.error);
+      try {
+        const result = await removeOrderItem(session.id, menuItemId);
+        if (result.error) toast.error(result.error);
+      } finally {
+        setPendingId(null);
+      }
     });
   }
 
@@ -140,14 +163,18 @@ export function SessionDetail({
                 const stock = stockById.get(item.id) ?? 0;
                 const out = stock <= 0;
                 const low = !out && stock <= item.low_stock_threshold;
+                const busy = pendingId === item.id;
                 return (
                   <button
                     key={item.id}
                     disabled={out || pending}
                     onClick={() => handleAdd(item.id)}
                     className={cn(
-                      "text-left border rounded-xl p-3",
-                      out ? "border-[#eee] bg-[#f8f7f3] opacity-60 cursor-not-allowed" : "border-border bg-card cursor-pointer"
+                      "text-left border rounded-xl p-3 transition-transform",
+                      out
+                        ? "border-[#eee] bg-[#f8f7f3] opacity-60 cursor-not-allowed"
+                        : "border-border bg-card cursor-pointer active:scale-[0.97] active:bg-secondary",
+                      busy && "opacity-70"
                     )}
                   >
                     <div className="flex justify-between items-start gap-1.5">
@@ -163,7 +190,11 @@ export function SessionDetail({
                     </div>
                     <div className="flex justify-between items-center mt-2.5">
                       <span className="text-sm font-bold font-mono">{formatMoney(item.price, lang)}</span>
-                      <Plus size={18} className={out ? "text-[#c9cabf]" : "text-primary"} />
+                      {busy ? (
+                        <Loader2 size={18} className="animate-spin text-primary" />
+                      ) : (
+                        <Plus size={18} className={out ? "text-[#c9cabf]" : "text-primary"} />
+                      )}
                     </div>
                   </button>
                 );
@@ -174,36 +205,39 @@ export function SessionDetail({
 
         <div className="flex-1 basis-[320px] min-w-0 bg-card border border-border rounded-2xl p-4.5 sticky top-[76px]">
           <div className="text-[15px] font-bold mb-3.5">{t("current_order")}</div>
-          {session.order_items.length > 0 ? (
+          {orderLines.length > 0 ? (
             <div className="flex flex-col gap-0.5 mb-1.5">
-              {session.order_items.map((line) => (
+              {orderLines.map((line) => {
+                const busy = pendingId === line.menu_item_id;
+                return (
                 <div key={line.id} className="flex items-center gap-2.5 py-2.5 border-b border-[#f1efe8]">
                   <div className="flex-1 min-w-0">
                     <div className="text-[13.5px] font-semibold truncate">{nameOf(line)}</div>
                     <div className="text-xs text-muted-foreground font-mono">{formatMoney(line.unit_price, lang)}</div>
                   </div>
-                  <div className="flex items-center gap-1.5 flex-none">
+                  <div className={cn("flex items-center gap-1.5 flex-none", busy && "opacity-60")}>
                     <button
                       onClick={() => handleRemove(line.menu_item_id)}
                       disabled={pending}
-                      className="w-7 h-7 rounded-lg border border-border bg-card inline-flex items-center justify-center cursor-pointer"
+                      className="w-7 h-7 rounded-lg border border-border bg-card inline-flex items-center justify-center cursor-pointer transition-transform active:scale-90"
                     >
-                      <Minus size={14} />
+                      {busy ? <Loader2 size={14} className="animate-spin" /> : <Minus size={14} />}
                     </button>
                     <span className="w-5.5 text-center font-bold font-mono">{line.qty}</span>
                     <button
                       onClick={() => handleAdd(line.menu_item_id)}
                       disabled={pending || (stockById.get(line.menu_item_id) ?? 0) <= 0}
-                      className="w-7 h-7 rounded-lg border border-[#cfe0d6] bg-secondary text-primary inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+                      className="w-7 h-7 rounded-lg border border-[#cfe0d6] bg-secondary text-primary inline-flex items-center justify-center cursor-pointer transition-transform active:scale-90 disabled:opacity-50"
                     >
-                      <Plus size={14} />
+                      {busy ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
                     </button>
                   </div>
                   <div className="w-[78px] text-right text-[13.5px] font-bold font-mono flex-none">
                     {formatMoney(line.line_total, lang)}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="text-center text-[#a8aaa0] text-[13.5px] py-5.5">{t("order_empty")}</div>

@@ -6,7 +6,8 @@ export async function getActiveSessions(): Promise<(Session & { order_items: Ord
   const { data } = await supabase
     .from("sessions")
     .select("*, order_items(*)")
-    .eq("status", "active");
+    .eq("status", "active")
+    .order("created_at", { referencedTable: "order_items", ascending: true });
   return (data as unknown as (Session & { order_items: OrderItem[] })[]) ?? [];
 }
 
@@ -18,6 +19,7 @@ export async function getSessionDetail(
     .from("sessions")
     .select("*, order_items(*)")
     .eq("id", sessionId)
+    .order("created_at", { referencedTable: "order_items", ascending: true })
     .single();
 
   // Do not swallow this. The caller redirects to /dashboard when it gets null,
