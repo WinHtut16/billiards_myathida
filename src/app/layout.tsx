@@ -25,8 +25,8 @@ const notoMyanmar = Noto_Sans_Myanmar({
 });
 
 export const metadata: Metadata = {
-  title: "MyaThida Billiards — Admin POS",
-  description: "Table sessions, orders and reports for MyaThida Billiards.",
+  title: "MyaThida Cue Club — Admin POS",
+  description: "Table sessions, orders and reports for MyaThida Cue Club.",
   appleWebApp: {
     capable: true,
     title: "MyaThida",
