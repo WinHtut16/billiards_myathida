@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Coffee, BarChart3, Users, Settings, LogOut, ChevronLeft, Database, Grid2x2 } from "lucide-react";
+import { LayoutGrid, Coffee, BarChart3, Users, Settings, LogOut, ChevronLeft, Database, Grid2x2, ScrollText } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { LangToggleButton } from "@/components/shell/LangToggleButton";
@@ -107,6 +107,20 @@ export function AppShell({
           and Link would rewrite /admin/apps to /admin/billiards/admin/apps -
           the doubled-path shape that already 404'd here once.
         */}
+        {/* Superadmins only, and pre-filtered to this hall: a billiards
+            superadmin can only see billiards rows anyway (the audit_log select
+            policy is can_manage_app), so landing on an unfiltered log would
+            just look like the filter was broken. Plain <a> for the same
+            basePath reason as the link below it. */}
+        {role === "superadmin" && (
+          <a
+            href="/admin/audit?app=billiards"
+            className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] text-muted-foreground hover:bg-muted"
+          >
+            <ScrollText size={17} />
+            {t("nav_audit")}
+          </a>
+        )}
         <a
           href="/admin/apps"
           className="flex items-center gap-2.5 px-2.5 py-2 mb-1 rounded-lg text-[13px] text-muted-foreground hover:bg-muted"
