@@ -129,6 +129,7 @@ export type Database = {
       add_order_item: { Args: { p_session_id: string; p_menu_item_id: string; p_qty?: number }; Returns: OrderItem };
       remove_order_item: { Args: { p_session_id: string; p_menu_item_id: string; p_qty?: number }; Returns: void };
       adjust_stock: { Args: { p_menu_item_id: string; p_delta: number; p_reason?: "restock" | "adjustment" }; Returns: MenuItem };
+      delete_closed_sessions: { Args: { p_to: string; p_from: string | null }; Returns: number };
       set_preferred_lang: { Args: { lang: Lang }; Returns: void };
       update_own_profile: { Args: { p_full_name: string; p_phone: string | null }; Returns: void };
       // Authorization now comes from the shared per-business grants in the

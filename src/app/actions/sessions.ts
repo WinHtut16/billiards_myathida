@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { requireSuperadmin } from "@/lib/auth/guards";
 import { previewClosedSessionsRange } from "@/lib/data/sessions";
 import type { PaymentMethod, Session } from "@/lib/types/database";
@@ -156,28 +156,25 @@ export async function deleteBulkSessions(
   const guard = await requireSuperadmin();
   if (guard.error) return guard;
 
-  const toDate = new Date(to);
-  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 3600 * 1000);
-  if (Number.isNaN(toDate.getTime()) || toDate > sevenDaysAgo) {
-    return { error: "Cutoff must be at least 7 days in the past." };
-  }
-
-  const service = createServiceClient();
-  let idQuery = service.from("sessions").select("id").eq("status", "closed").lt("paid_at", to);
-  if (from) idQuery = idQuery.gte("paid_at", from);
-  const { data: rows, error: selectError } = await idQuery;
-  if (selectError) return { error: selectError.message };
-
-  const ids = (rows ?? []).map((r) => r.id);
-  if (ids.length === 0) return { deleted: 0 };
-
-  const { error: nullError } = await service.from("stock_movements").update({ session_id: null }).in("session_id", ids);
-  if (nullError) return { error: nullError.message };
-
-  const { error: deleteError } = await service.from("sessions").delete().in("id", ids);
-  if (deleteError) return { error: deleteError.message };
+  // One RPC, not three statements. This used to select the ids, null out the
+  // stock links, then delete - each its own round trip, any of which could fail
+  // with the others already applied. delete_closed_sessions() does all of it
+  // plus the audit entry in a single transaction, so the log can never claim a
+  // deletion that did not happen, and the "at least 7 days old" guard now lives
+  // where it cannot be walked around by calling the table directly.
+  //
+  // Signed-in client, not the service role: the function is SECURITY DEFINER,
+  // so it needs no elevated key, and auth.uid() inside it is the real person -
+  // which is what ends up in the audit row.
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("delete_closed_sessions", {
+    p_to: to,
+    p_from: from,
+  });
+  if (error) return { error: error.message };
 
   revalidatePath("/reports");
   revalidatePath("/reports/history");
-  return { deleted: ids.length };
+  return { deleted: data ?? 0 };
 }
+
