@@ -127,7 +127,11 @@ export const dictionary = {
     void_food_checkbox: "Whole session was a mistake — also void food/drink and restock",
     void_food_badge: "food voided, stock restored",
 
-    adm_sub: "Manage who can access the POS.",
+    adm_sub: "Who works this hall. Accounts are managed in the shared staff area.",
+    adm_managed_note:
+      "Admin accounts are created and changed in the shared staff area, because one person can hold access to more than one business. Passwords and removals are handled there too.",
+    adm_managed_link: "Open staff management",
+    adm_manage: "Manage",
     adm_create: "Create admin",
     adm_create_title: "Create admin",
     adm_super: "Superadmin",
@@ -372,7 +376,11 @@ export const dictionary = {
     void_food_checkbox: "Session တစ်ခုလုံး အမှားဖြစ်ပါက — အစားအသောက်ငွေကိုပါ ပယ်ဖျက်ပြီး Stock ပြန်ထည့်ရန်",
     void_food_badge: "အစားအသောက် ပယ်ဖျက်ပြီး Stock ပြန်ရောက်",
 
-    adm_sub: "POS ကို မည်သူဝင်ရောက်နိုင်သည်ကို စီမံပါ။",
+    adm_sub: "ဤခန်းမတွင် လုပ်ကိုင်သူများ။ အကောင့်များကို ဝန်ထမ်းစီမံခန့်ခွဲမှု နေရာတွင် စီမံပါ။",
+    adm_managed_note:
+      "တစ်ဦးတည်းသည် လုပ်ငန်းတစ်ခုထက်ပို၍ ဝင်ရောက်ခွင့် ရှိနိုင်သောကြောင့် အက်ဒမင် အကောင့်များကို ဝန်ထမ်းစီမံခန့်ခွဲမှု နေရာတွင် ဖန်တီး၊ ပြင်ဆင်ပါသည်။ စကားဝှက် ပြောင်းလဲခြင်းနှင့် ဖယ်ရှားခြင်းကိုလည်း ထိုနေရာတွင် လုပ်ဆောင်ပါသည်။",
+    adm_managed_link: "ဝန်ထမ်းစီမံခန့်ခွဲမှု ဖွင့်ရန်",
+    adm_manage: "စီမံရန်",
     adm_create: "အက်ဒမင် ဖန်တီးရန်",
     adm_create_title: "အက်ဒမင် ဖန်တီးရန်",
     adm_super: "စူပါအက်ဒမင်",
