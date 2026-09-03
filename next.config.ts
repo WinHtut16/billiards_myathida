@@ -43,14 +43,27 @@ const nextConfig: NextConfig = {
    * action here. ADD TO THIS LIST if the hub ever moves to another domain, or
    * every write in the POS breaks while every read keeps working.
    *
+   * HUB_HOSTS is how the hub moves without a code change. Myanmar operators
+   * block *.vercel.app wholesale - vercel.com resolves and loads, an unrelated
+   * *.vercel.app does not - so the portal has to live on a domain we own, and
+   * this list has to follow it. Set HUB_HOSTS on this Vercel project to a
+   * comma-separated list, e.g. "myathida.com,www.myathida.com". The old
+   * vercel.app host stays below deliberately: it is still how the deployment is
+   * reached from outside Myanmar and during the switchover.
+   *
    * ZONE_SELF_HOST optionally adds this deployment's own hostname, for hitting
-   * it directly while debugging. It is read at build time, so it belongs in the
-   * hosting project's environment variables, not .env.local.
+   * it directly while debugging.
+   *
+   * All of these are read at BUILD time, so they belong in the hosting
+   * project's environment variables, not .env.local - and changing one needs a
+   * redeploy of this zone, not just of the hub. Forgetting that redeploy leaves
+   * every screen loading fine and every Save failing the CSRF check.
    */
   experimental: {
     serverActions: {
       allowedOrigins: [
         "myathida-futsal.vercel.app", // the hub - how every staff member arrives
+        ...(process.env.HUB_HOSTS?.split(",").map((h) => h.trim()).filter(Boolean) ?? []),
         ...(process.env.ZONE_SELF_HOST ? [process.env.ZONE_SELF_HOST] : []),
       ],
     },
