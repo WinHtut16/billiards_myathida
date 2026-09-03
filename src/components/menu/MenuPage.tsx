@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Minus, RefreshCw, Pencil, Trash2 } from "lucide-react";
+import { Plus, Minus, RefreshCw, Pencil, Trash2, PackageSearch } from "lucide-react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { formatMoney } from "@/lib/format";
 import { adjustStock, restockItem, deleteMenuItem } from "@/app/actions/menu";
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { AddItemModal } from "@/components/menu/AddItemModal";
 import { EditItemModal } from "@/components/menu/EditItemModal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import type { MenuCategory, MenuItem } from "@/lib/types/database";
 
@@ -75,7 +76,7 @@ export function MenuPage({
             onClick={() => setActiveCat("all")}
             className={cn(
               "rounded-full px-3.5 py-2 text-[13px] font-semibold border",
-              activeCat === "all" ? "bg-primary text-primary-foreground border-primary" : "bg-card text-[#4a4d44] border-border"
+              activeCat === "all" ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border"
             )}
           >
             {t("cat_all")}
@@ -86,7 +87,7 @@ export function MenuPage({
               onClick={() => setActiveCat(c.id)}
               className={cn(
                 "rounded-full px-3.5 py-2 text-[13px] font-semibold border",
-                activeCat === c.id ? "bg-primary text-primary-foreground border-primary" : "bg-card text-[#4a4d44] border-border"
+                activeCat === c.id ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border"
               )}
             >
               {lang === "en" ? c.name_en : c.name_my}
@@ -98,6 +99,14 @@ export function MenuPage({
           {t("add_item")}
         </Button>
       </div>
+
+      {visibleItems.length === 0 && (
+        <EmptyState
+          icon={PackageSearch}
+          message={t("menu_empty")}
+          action={{ label: t("add_item"), onClick: () => setAddOpen(true) }}
+        />
+      )}
 
       <div className="flex flex-col gap-2.5">
         {visibleItems.map((item) => {
@@ -122,7 +131,7 @@ export function MenuPage({
                 <span
                   className={cn(
                     "text-[11px] font-semibold px-2.5 py-0.5 rounded-full",
-                    out ? "bg-[#f6e0dc] text-destructive" : low ? "bg-[#f4efe2] text-warning" : "bg-[#e6f0ea] text-primary"
+                    out ? "bg-[var(--color-danger-soft)] text-destructive" : low ? "bg-warning-foreground text-warning" : "bg-secondary text-primary"
                   )}
                 >
                   {out ? t("out_of_stock") : low ? t("low_stock") : t("in_stock")}
@@ -149,7 +158,7 @@ export function MenuPage({
                 <button
                   onClick={() => handleRestock(item.id)}
                   disabled={pending}
-                  className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-[9px] border border-[#cfe0d6] bg-secondary text-primary text-[13px] font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-[9px] border border-secondary bg-secondary text-primary text-[13px] font-semibold cursor-pointer"
                 >
                   <RefreshCw size={14} className={pending ? "animate-spin" : undefined} />
                   {t("restock")}
@@ -165,7 +174,7 @@ export function MenuPage({
                 {isSuperadmin && (
                   <button
                     onClick={() => setDeleteTarget(item)}
-                    className="w-[34px] h-[34px] rounded-[9px] border border-[#e7cfc9] bg-[#fbeeec] text-destructive inline-flex items-center justify-center cursor-pointer"
+                    className="w-[34px] h-[34px] rounded-[9px] border border-destructive/30 bg-[var(--color-danger-soft)] text-destructive inline-flex items-center justify-center cursor-pointer"
                   >
                     <Trash2 size={15} />
                   </button>

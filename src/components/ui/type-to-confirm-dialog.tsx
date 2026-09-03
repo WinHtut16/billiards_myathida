@@ -70,7 +70,7 @@ export function TypeToConfirmDialog({
         </DialogHeader>
 
         <div>
-          <Label htmlFor="type_confirm" className="mb-1.5 text-[12.5px] font-semibold text-[#4a4d44]">
+          <Label htmlFor="type_confirm" className="mb-1.5 text-[12.5px] font-semibold text-foreground">
             {t("type_confirm_hint").replace("{word}", confirmWord)}
           </Label>
           <Input

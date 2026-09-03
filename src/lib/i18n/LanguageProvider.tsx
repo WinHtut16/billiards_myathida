@@ -12,7 +12,9 @@ interface LanguageContextValue {
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
-const STORAGE_KEY = "mt-pos-lang";
+// Shared cookie name across all three admin apps (hub, this, MyaThida_Game) —
+// switching language in one is meant to switch it everywhere. See DESIGN.md.
+const STORAGE_KEY = "lang";
 
 function persist(lang: Lang) {
   window.localStorage.setItem(STORAGE_KEY, lang);

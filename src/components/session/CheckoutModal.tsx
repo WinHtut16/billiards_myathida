@@ -133,7 +133,7 @@ export function CheckoutModal({
               onChange={(e) => setWaive(e.target.checked)}
               className="w-4 h-4 accent-primary cursor-pointer"
             />
-            <span className="flex-1 text-[13px] font-semibold text-[#4a4d44]">{t("waive_block")}</span>
+            <span className="flex-1 text-[13px] font-semibold text-foreground">{t("waive_block")}</span>
             <span className={cn("text-[13px] font-semibold font-mono", waive ? "text-primary" : "text-muted-foreground")}>
               −{formatMoney(waiveAmount, lang)}
             </span>
@@ -141,7 +141,7 @@ export function CheckoutModal({
         )}
 
         {voidMode && (
-          <div className="rounded-xl border border-[#f0dfa8] bg-[#fbf6e7] p-3 px-3.5">
+          <div className="rounded-xl border border-warning/40 bg-warning-foreground p-3 px-3.5">
             <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-warning mb-2">
               <AlertTriangle size={14} className="flex-none" />
               {t("void_action")}
@@ -160,12 +160,12 @@ export function CheckoutModal({
                 onChange={(e) => setVoidFood(e.target.checked)}
                 className="w-4 h-4 accent-warning cursor-pointer mt-0.5"
               />
-              <span className="text-[12.5px] text-[#4a4d44]">{t("void_food_checkbox")}</span>
+              <span className="text-[12.5px] text-foreground">{t("void_food_checkbox")}</span>
             </label>
           </div>
         )}
 
-        <div className="text-[13px] font-semibold text-[#4a4d44] mt-1">{t("pay_method")}</div>
+        <div className="text-[13px] font-semibold text-foreground mt-1">{t("pay_method")}</div>
         <div className="grid grid-cols-2 gap-2.5">
           {METHODS.map((m) => (
             <button
@@ -173,7 +173,7 @@ export function CheckoutModal({
               onClick={() => setMethod(m)}
               className={cn(
                 "border-[1.5px] rounded-xl p-3.5 text-sm font-semibold cursor-pointer",
-                method === m ? "border-primary bg-secondary text-primary" : "border-border bg-card text-[#4a4d44]"
+                method === m ? "border-primary bg-secondary text-primary" : "border-border bg-card text-foreground"
               )}
             >
               {t(METHOD_LABEL_KEY[m])}
@@ -193,7 +193,7 @@ export function CheckoutModal({
             "w-full h-auto py-2.5 text-[12.5px]",
             voidMode
               ? "text-muted-foreground"
-              : "border-[#f0dfa8] bg-[#fbf6e7] text-warning hover:bg-[#f7efd6]"
+              : "border-warning/40 bg-warning-foreground text-warning hover:bg-warning-foreground/70"
           )}
         >
           {!voidMode && <AlertTriangle size={14} />}

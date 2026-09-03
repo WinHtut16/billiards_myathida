@@ -95,7 +95,7 @@ export function SessionDetailModal({
         </DialogHeader>
 
         {session.void_reason && (
-          <div className="rounded-xl border border-[#f0dfa8] bg-[#fbf6e7] p-3 px-3.5 text-[12.5px]">
+          <div className="rounded-xl border border-warning/40 bg-warning-foreground p-3 px-3.5 text-[12.5px]">
             <div className="flex items-center gap-1.5 font-semibold text-warning mb-1">
               <AlertTriangle size={14} className="flex-none" />
               {t("void_badge")}
@@ -103,7 +103,7 @@ export function SessionDetailModal({
                 <span className="font-normal text-muted-foreground">· {t("void_food_badge")}</span>
               )}
             </div>
-            <div className="text-[#4a4d44]">{session.void_reason}</div>
+            <div className="text-foreground">{session.void_reason}</div>
             <div className="text-muted-foreground mt-1">
               {t("void_by")}: {voidedByName ?? "—"} · {fmtDateTime(session.voided_at)}
             </div>
@@ -144,11 +144,11 @@ export function SessionDetailModal({
         </div>
 
         <div>
-          <div className="text-[13px] font-semibold text-[#4a4d44] mb-2">{t("food_items")}</div>
+          <div className="text-[13px] font-semibold text-foreground mb-2">{t("food_items")}</div>
           {session.order_items.length > 0 ? (
             <div className="flex flex-col gap-0.5">
               {session.order_items.map((line) => (
-                <div key={line.id} className="flex items-center gap-2.5 py-2 border-b border-[#f1efe8] text-[13px]">
+                <div key={line.id} className="flex items-center gap-2.5 py-2 border-b border-border text-[13px]">
                   <div className="flex-1 min-w-0">
                     <div className="font-semibold truncate">{lang === "en" ? line.name_en : line.name_my}</div>
                     <div className="text-xs text-muted-foreground font-mono">
@@ -164,7 +164,7 @@ export function SessionDetailModal({
           )}
         </div>
 
-        <div className="border-t border-[#eeece5] pt-3 flex flex-col gap-1.5 text-[13px]">
+        <div className="border-t border-border pt-3 flex flex-col gap-1.5 text-[13px]">
           <div className="flex justify-between">
             <span className="text-muted-foreground">{t("time_charge")}</span>
             <span className="font-semibold font-mono">{formatMoney(session.time_charge ?? 0, lang)}</span>
@@ -173,7 +173,7 @@ export function SessionDetailModal({
             <span className="text-muted-foreground">{t("food_total")}</span>
             <span className="font-semibold font-mono">{formatMoney(session.food_total, lang)}</span>
           </div>
-          <div className="flex justify-between items-center border-t border-[#eeece5] pt-2 mt-0.5">
+          <div className="flex justify-between items-center border-t border-border pt-2 mt-0.5">
             <span className="font-bold">{t("grand_total")}</span>
             <span className="text-lg font-bold font-mono text-primary">{formatMoney(session.total ?? 0, lang)}</span>
           </div>
@@ -181,14 +181,14 @@ export function SessionDetailModal({
             <span>{t("pay_method")}</span>
             <span className="font-semibold">{session.payment_method ? t(METHOD_LABEL_KEY[session.payment_method]) : "—"}</span>
           </div>
-          <div className="flex justify-between text-[11px] text-[#a8aaa0] mt-1">
+          <div className="flex justify-between text-[11px] text-muted-foreground mt-1">
             <span>{t("session_ref")}</span>
             <span className="font-mono">{session.id.slice(0, 8)}</span>
           </div>
         </div>
 
         {isSuperadmin && !session.void_reason && (
-          <div className="border-t border-[#eeece5] pt-3">
+          <div className="border-t border-border pt-3">
             {showVoidForm ? (
               <div className="flex flex-col gap-2">
                 <textarea
@@ -205,7 +205,7 @@ export function SessionDetailModal({
                     onChange={(e) => setVoidFood(e.target.checked)}
                     className="w-4 h-4 accent-warning cursor-pointer mt-0.5"
                   />
-                  <span className="text-[12.5px] text-[#4a4d44]">{t("void_food_checkbox")}</span>
+                  <span className="text-[12.5px] text-foreground">{t("void_food_checkbox")}</span>
                 </label>
                 <div className="flex gap-2">
                   <Button variant="destructive" loading={pending} onClick={submitVoid} className="flex-1 h-auto py-2.5">

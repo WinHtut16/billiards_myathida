@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowUpRight, ExternalLink } from "lucide-react";
+import { ArrowUpRight, ExternalLink, Users } from "lucide-react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { Admin } from "@/lib/types/database";
 
 /**
@@ -55,6 +56,17 @@ export function AdminsPage({ admins }: { admins: Admin[] }) {
         </a>
       </div>
 
+      {admins.length === 0 && (
+        // onClick, not href: EmptyState's action link is next/link, and this
+        // destination lives on the hub outside this app's basePath — see the
+        // plain-<a> comment above.
+        <EmptyState
+          icon={Users}
+          message={t("adm_empty")}
+          action={{ label: t("adm_managed_link"), onClick: () => { window.location.href = "/admin/staff"; } }}
+        />
+      )}
+
       <div className="flex flex-col gap-2.5">
         {admins.map((a) => {
           const isSup = a.role === "superadmin";
@@ -64,8 +76,10 @@ export function AdminsPage({ admins }: { admins: Admin[] }) {
               className="bg-card border border-border rounded-[14px] p-3.5 px-4 flex items-center gap-3.5 flex-wrap"
             >
               <span
-                className="w-[42px] h-[42px] rounded-full text-white flex items-center justify-center text-sm font-semibold flex-none"
-                style={{ background: isSup ? "#234a38" : "#8a8d82" }}
+                className={cn(
+                  "w-[42px] h-[42px] rounded-full text-white flex items-center justify-center text-sm font-semibold flex-none",
+                  isSup ? "bg-[var(--brand-deep)]" : "bg-muted-foreground",
+                )}
               >
                 {initials(a.full_name)}
               </span>
@@ -78,14 +92,14 @@ export function AdminsPage({ admins }: { admins: Admin[] }) {
               <span
                 className={cn(
                   "text-[11.5px] font-semibold px-2.5 py-1 rounded-full flex-none",
-                  isSup ? "bg-[#e6f0ea] text-primary" : "bg-[#f0efe9] text-muted-foreground"
+                  isSup ? "bg-secondary text-primary" : "bg-muted text-muted-foreground"
                 )}
               >
                 {isSup ? t("adm_super") : t("adm_admin")}
               </span>
               <a
                 href={`/admin/staff/${a.id}`}
-                className="inline-flex items-center gap-1.5 h-[34px] px-2.5 rounded-[9px] border border-[#cfe0d6] bg-secondary text-primary text-[12.5px] font-semibold flex-none"
+                className="inline-flex items-center gap-1.5 h-[34px] px-2.5 rounded-[9px] border border-secondary bg-secondary text-primary text-[12.5px] font-semibold flex-none"
               >
                 {t("adm_manage")}
                 <ArrowUpRight size={14} />

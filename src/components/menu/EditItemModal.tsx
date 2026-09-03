@@ -59,7 +59,7 @@ export function EditItemModal({
         <form action={formAction} className="flex flex-col gap-3.5">
           <input type="hidden" name="id" value={item.id} />
           <div>
-            <Label className="mb-1.5 text-[12.5px] font-semibold text-[#4a4d44]">Category</Label>
+            <Label className="mb-1.5 text-[12.5px] font-semibold text-foreground">Category</Label>
             <select
               name="category_id"
               defaultValue={item.category_id}
@@ -73,26 +73,26 @@ export function EditItemModal({
             </select>
           </div>
           <div>
-            <Label htmlFor="edit_name_en" className="mb-1.5 text-[12.5px] font-semibold text-[#4a4d44]">
+            <Label htmlFor="edit_name_en" className="mb-1.5 text-[12.5px] font-semibold text-foreground">
               {t("name")} (EN)
             </Label>
             <Input id="edit_name_en" name="name_en" defaultValue={item.name_en} required />
           </div>
           <div>
-            <Label htmlFor="edit_name_my" className="mb-1.5 text-[12.5px] font-semibold text-[#4a4d44]">
+            <Label htmlFor="edit_name_my" className="mb-1.5 text-[12.5px] font-semibold text-foreground">
               {t("name")} (မြန်မာ)
             </Label>
             <Input id="edit_name_my" name="name_my" defaultValue={item.name_my} />
           </div>
           <div className="flex gap-3">
             <div className="flex-1">
-              <Label htmlFor="edit_price" className="mb-1.5 text-[12.5px] font-semibold text-[#4a4d44]">
+              <Label htmlFor="edit_price" className="mb-1.5 text-[12.5px] font-semibold text-foreground">
                 {t("price")}
               </Label>
               <Input id="edit_price" name="price" type="number" min={0} defaultValue={item.price} required className="font-mono" />
             </div>
             <div className="flex-1">
-              <Label htmlFor="edit_stock" className="mb-1.5 text-[12.5px] font-semibold text-[#4a4d44]">
+              <Label htmlFor="edit_stock" className="mb-1.5 text-[12.5px] font-semibold text-foreground">
                 {t("stock")}
               </Label>
               <Input id="edit_stock" name="stock" type="number" min={0} defaultValue={item.stock_qty} className="font-mono" />

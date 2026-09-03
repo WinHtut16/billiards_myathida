@@ -45,11 +45,11 @@ export function TableCard({
         <span
           className={cn(
             "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
-            isActive ? "bg-[#e6f0ea] text-primary" : "bg-[#f0efe9] text-muted-foreground"
+            isActive ? "bg-secondary text-primary" : "bg-muted text-muted-foreground"
           )}
         >
           <span
-            className={cn("w-[7px] h-[7px] rounded-full", isActive ? "bg-primary animate-pulse" : "bg-[#b7b8ae]")}
+            className={cn("w-[7px] h-[7px] rounded-full", isActive ? "bg-primary animate-pulse" : "bg-muted-foreground")}
           />
           {isActive ? t("status_active") : t("status_idle")}
         </span>
@@ -61,34 +61,34 @@ export function TableCard({
             {formatClock(elapsedMs)}
           </div>
           <div className="text-xs text-muted-foreground mt-1">{t("dash_elapsed")}</div>
-          <div className="flex items-center justify-between mt-3.5 pt-3 border-t border-[#eeece5]">
+          <div className="flex items-center justify-between mt-3.5 pt-3 border-t border-border">
             <div>
               <div className="text-[11px] text-muted-foreground">{t("dash_running")}</div>
               <div className="text-base font-bold font-mono text-primary">{estimate}</div>
             </div>
             {orderCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 bg-[#f4efe2] text-warning rounded-full px-2.5 py-1 text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 bg-warning-foreground text-warning rounded-full px-2.5 py-1 text-xs font-semibold">
                 <Coffee size={13} />
                 {orderCount}
               </span>
             )}
           </div>
           {isStale && (
-            <div className="flex items-center gap-1.5 mt-2.5 bg-[#f4efe2] text-warning rounded-lg px-2.5 py-1.5 text-[11.5px] font-semibold">
+            <div className="flex items-center gap-1.5 mt-2.5 bg-warning-foreground text-warning rounded-lg px-2.5 py-1.5 text-[11.5px] font-semibold">
               <AlertTriangle size={13} className="flex-none" />
               {t("stale_session_warning")}
             </div>
           )}
         </div>
       ) : (
-        <div className="py-4.5 pb-5.5 text-[#a8aaa0] text-[13.5px]">{t("dash_free_hint")}</div>
+        <div className="py-4.5 pb-5.5 text-muted-foreground text-[13.5px]">{t("dash_free_hint")}</div>
       )}
 
       {isActive ? (
         <Button
           onClick={onOpen}
           variant="secondary"
-          className="w-full h-auto py-3 border border-[#cfe0d6] bg-secondary text-primary hover:bg-[#e2ede6]"
+          className="w-full h-auto py-3 border border-secondary bg-secondary text-primary hover:bg-secondary"
         >
           <ArrowUpRight size={18} />
           {t("open_session")}

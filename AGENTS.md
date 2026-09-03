@@ -8,6 +8,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 Admin-only, bilingual (Myanmar/English) POS for a billiards hall: table sessions with time-based billing, food/drink orders with stock tracking, reports, and admin management. Next.js App Router + Supabase (Postgres, Auth, RLS).
 
+**Design/UI work:** see [DESIGN.md](DESIGN.md) first — the pattern contract shared verbatim with `PointSystem_AkoATP` and `MyaThida_Game` (button order, nav model, screen shapes, container widths, i18n rules). Shared tokens live in `design/tokens.css`. Both files must stay byte-identical across all three repos — after editing either, copy it to the other two and run `node scripts/check-design-sync.mjs`.
+
 **This is a zone, not a site.** It runs behind the shared MyaThida admin portal at `/admin/billiards`, served from the futsal app's origin by a rewrite there (`BILLIARDS_ZONE_URL`). `basePath` is set accordingly, so running it standalone serves `localhost:3000/admin/billiards`, not `/`. Same origin is the point: `vercel.app` is on the Public Suffix List, so two `*.vercel.app` subdomains can never share a session cookie — proxying is what lets one login cover all three businesses without buying a domain.
 
 ## Conventions to follow

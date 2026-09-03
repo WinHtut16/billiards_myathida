@@ -103,13 +103,13 @@ export function ManageHistoryPage() {
         <div className="text-[17px] font-bold">{t("rep_manage_history")}</div>
       </div>
 
-      <div className="flex items-start gap-2.5 bg-[#fbeeec] border border-[#e7cfc9] rounded-[12px] p-3.5 px-4 text-[13px] text-destructive">
+      <div className="flex items-start gap-2.5 bg-[var(--color-danger-soft)] border border-destructive/30 rounded-[12px] p-3.5 px-4 text-[13px] text-destructive">
         <AlertTriangle size={18} className="flex-none mt-0.5" />
         <div>{t("delete_history_warning")}</div>
       </div>
 
       <div className="bg-card border border-border rounded-[14px] p-5 flex flex-col gap-4">
-        <div className="inline-flex bg-[#eae8e1] rounded-[11px] p-1 self-start">
+        <div className="inline-flex bg-muted rounded-[11px] p-1 self-start">
           {(["month", "age"] as Mode[]).map((m) => (
             <button
               key={m}
@@ -142,7 +142,7 @@ export function ManageHistoryPage() {
                   onClick={() => setAgePreset(p)}
                   className={cn(
                     "rounded-full px-3.5 py-2 text-[13px] font-semibold border cursor-pointer",
-                    agePreset === p ? "bg-primary text-primary-foreground border-primary" : "bg-card text-[#4a4d44] border-border"
+                    agePreset === p ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border"
                   )}
                 >
                   {t(PRESET_LABEL_KEY[p])}
@@ -152,7 +152,7 @@ export function ManageHistoryPage() {
                 onClick={() => setAgePreset("custom")}
                 className={cn(
                   "rounded-full px-3.5 py-2 text-[13px] font-semibold border cursor-pointer",
-                  agePreset === "custom" ? "bg-primary text-primary-foreground border-primary" : "bg-card text-[#4a4d44] border-border"
+                  agePreset === "custom" ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border"
                 )}
               >
                 {t("delete_history_preset_custom")}

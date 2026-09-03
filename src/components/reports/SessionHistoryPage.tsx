@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Search } from "lucide-react";
+import { ChevronLeft, Search, History } from "lucide-react";
 import Link from "next/link";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/ui/empty-state";
 import { SessionDetailModal } from "@/components/reports/SessionDetailModal";
 import { MonthYearSelect } from "@/components/reports/MonthYearSelect";
 import type { Range } from "@/lib/reports/range";
@@ -75,7 +76,7 @@ export function SessionHistoryPage({
           <ChevronLeft size={20} />
         </Link>
         <div className="text-[17px] font-bold flex-1">{t("rep_history_full")}</div>
-        <div className="inline-flex bg-[#eae8e1] rounded-[11px] p-1">
+        <div className="inline-flex bg-muted rounded-[11px] p-1">
           {(["day", "week", "month", "custom"] as Range[]).map((r) => (
             <button
               key={r}
@@ -114,14 +115,18 @@ export function SessionHistoryPage({
         />
       </div>
 
-      <div className="bg-card border border-border rounded-[14px] overflow-hidden">
-        {filtered.length > 0 ? (
+      {filtered.length === 0 && (
+        <EmptyState icon={History} message={t("no_sessions")} />
+      )}
+
+      {filtered.length > 0 && (
+        <div className="bg-card border border-border rounded-[14px] overflow-hidden">
           <div className="flex flex-col">
             {filtered.map((s) => (
               <button
                 key={s.id}
                 onClick={() => setDetailTarget(s)}
-                className="flex items-center gap-3 p-3.5 px-4 border-b border-[#f1efe8] last:border-b-0 text-left cursor-pointer hover:bg-muted/50"
+                className="flex items-center gap-3 p-3.5 px-4 border-b border-border last:border-b-0 text-left cursor-pointer hover:bg-muted/50"
               >
                 <div className="flex-1 min-w-0">
                   <div className="text-[13.5px] font-semibold">{tableName.get(s.table_id)}</div>
@@ -137,11 +142,11 @@ export function SessionHistoryPage({
                   </div>
                 </div>
                 {s.void_reason && (
-                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#fbf6e7] text-warning flex-none">
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-warning-foreground text-warning flex-none">
                     {t("void_badge")}
                   </span>
                 )}
-                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#f0efe9] text-muted-foreground flex-none">
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground flex-none">
                   {s.payment_method ? t(METHOD_LABEL_KEY[s.payment_method]) : ""}
                 </span>
                 <span className="text-[13.5px] font-bold font-mono w-[86px] text-right flex-none">
@@ -150,10 +155,8 @@ export function SessionHistoryPage({
               </button>
             ))}
           </div>
-        ) : (
-          <div className="text-center text-muted-foreground text-[13.5px] py-8">{t("no_sessions")}</div>
-        )}
-      </div>
+        </div>
+      )}
 
       {detailTarget && (
         <SessionDetailModal

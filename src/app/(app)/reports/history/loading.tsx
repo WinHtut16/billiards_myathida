@@ -11,7 +11,7 @@ export default function ReportsHistoryLoading() {
       <Skeleton className="h-11 w-full rounded-[10px] mb-3.5" />
       <div className="bg-card border border-border rounded-[14px] p-1">
         {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="p-3.5 px-4 border-b border-[#f1efe8] last:border-b-0">
+          <div key={i} className="p-3.5 px-4 border-b border-border last:border-b-0">
             <Skeleton className="h-9 w-full" />
           </div>
         ))}

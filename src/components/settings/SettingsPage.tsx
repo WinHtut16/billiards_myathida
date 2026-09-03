@@ -76,11 +76,11 @@ export function SettingsPage({ settings, tables }: { settings: AppSettings; tabl
       <form action={formAction} className="contents">
         <div className="bg-card border border-border rounded-[14px] p-5">
           <div className="text-[15px] font-bold mb-4">{t("set_general")}</div>
-          <Label htmlFor="business_name" className="mb-1.5 text-[13px] font-semibold text-[#4a4d44]">
+          <Label htmlFor="business_name" className="mb-1.5 text-[13px] font-semibold text-foreground">
             {t("set_biz")}
           </Label>
           <Input id="business_name" name="business_name" defaultValue={settings.business_name} className="mb-4" />
-          <Label htmlFor="currency" className="mb-1.5 text-[13px] font-semibold text-[#4a4d44]">
+          <Label htmlFor="currency" className="mb-1.5 text-[13px] font-semibold text-foreground">
             {t("set_currency")}
           </Label>
           <Input id="currency" value={settings.currency} disabled className="bg-muted text-muted-foreground" />
@@ -91,25 +91,25 @@ export function SettingsPage({ settings, tables }: { settings: AppSettings; tabl
           <div className="text-[12.5px] text-muted-foreground mb-4">{t("set_rate_hint")}</div>
           <div className="grid gap-3.5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
             <div>
-              <Label htmlFor="hourly_rate" className="mb-1.5 text-[13px] font-semibold text-[#4a4d44]">
+              <Label htmlFor="hourly_rate" className="mb-1.5 text-[13px] font-semibold text-foreground">
                 {t("set_rate")}
               </Label>
               <Input id="hourly_rate" name="hourly_rate" type="number" min={0} defaultValue={settings.hourly_rate} className="font-mono" />
             </div>
             <div>
-              <Label htmlFor="min_minutes" className="mb-1.5 text-[13px] font-semibold text-[#4a4d44]">
+              <Label htmlFor="min_minutes" className="mb-1.5 text-[13px] font-semibold text-foreground">
                 {t("set_min")}
               </Label>
               <Input id="min_minutes" name="min_minutes" type="number" min={0} defaultValue={settings.min_minutes} className="font-mono" />
             </div>
             <div>
-              <Label htmlFor="increment_minutes" className="mb-1.5 text-[13px] font-semibold text-[#4a4d44]">
+              <Label htmlFor="increment_minutes" className="mb-1.5 text-[13px] font-semibold text-foreground">
                 {t("set_inc")}
               </Label>
               <Input id="increment_minutes" name="increment_minutes" type="number" min={0} defaultValue={settings.increment_minutes} className="font-mono" />
             </div>
             <div>
-              <Label htmlFor="grace_minutes" className="mb-1.5 text-[13px] font-semibold text-[#4a4d44]">
+              <Label htmlFor="grace_minutes" className="mb-1.5 text-[13px] font-semibold text-foreground">
                 {t("set_grace")}
               </Label>
               <Input id="grace_minutes" name="grace_minutes" type="number" min={0} defaultValue={settings.grace_minutes} className="font-mono" />
@@ -132,7 +132,7 @@ export function SettingsPage({ settings, tables }: { settings: AppSettings; tabl
           <button
             onClick={handleAddTable}
             disabled={addPending || tables.length >= MAX_TABLES}
-            className="inline-flex items-center gap-1.5 bg-secondary border border-[#cfe0d6] text-primary rounded-[10px] px-3.5 py-2.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 bg-secondary border border-secondary text-primary rounded-[10px] px-3.5 py-2.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
           >
             {addPending ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
             {t("set_add_table")}
@@ -142,7 +142,7 @@ export function SettingsPage({ settings, tables }: { settings: AppSettings; tabl
           {tables.map((tb) => {
             const rowToggling = isToggling && togglingId === tb.id;
             return (
-              <div key={tb.id} className="flex items-center gap-2.5 py-2 border-b border-[#f1efe8]">
+              <div key={tb.id} className="flex items-center gap-2.5 py-2 border-b border-border">
                 <Input
                   value={names[tb.id] ?? tb.name}
                   onChange={(e) => setNames((prev) => ({ ...prev, [tb.id]: e.target.value }))}
@@ -155,7 +155,7 @@ export function SettingsPage({ settings, tables }: { settings: AppSettings; tabl
                   disabled={rowToggling}
                   className={cn(
                     "h-[38px] px-3.5 rounded-[9px] border text-[13px] font-semibold cursor-pointer flex-none inline-flex items-center gap-1.5 disabled:opacity-70",
-                    tb.is_active ? "border-[#cfe0d6] bg-secondary text-primary" : "border-border bg-background text-muted-foreground"
+                    tb.is_active ? "border-secondary bg-secondary text-primary" : "border-border bg-background text-muted-foreground"
                   )}
                 >
                   {rowToggling && <Loader2 size={14} className="animate-spin" />}
@@ -165,7 +165,7 @@ export function SettingsPage({ settings, tables }: { settings: AppSettings; tabl
             );
           })}
         </div>
-        <div className="text-xs text-[#a8aaa0] mt-3">{t("set_tables_hint")}</div>
+        <div className="text-xs text-muted-foreground mt-3">{t("set_tables_hint")}</div>
       </div>
     </div>
   );

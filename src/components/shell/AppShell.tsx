@@ -1,14 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Coffee, BarChart3, Users, Settings, LogOut, ChevronLeft, Database, Grid2x2, ScrollText } from "lucide-react";
+import { LayoutGrid, Coffee, BarChart3, Users, Settings, LogOut, ChevronLeft, Database, Grid2x2, ScrollText, MoreHorizontal, User } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { LangToggleButton } from "@/components/shell/LangToggleButton";
 import { logout } from "@/app/actions/auth";
 import { cn } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionary";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 interface NavItem {
   href: string;
@@ -51,6 +53,7 @@ export function AppShell({
 }) {
   const { t } = useLang();
   const pathname = usePathname();
+  const [more, setMore] = useState(false);
   const navItems = role === "superadmin" ? [...NAV_ITEMS, ...SUPERADMIN_NAV_ITEMS] : NAV_ITEMS;
 
   const activeTopLevel =
@@ -88,7 +91,7 @@ export function AppShell({
                 href={item.href}
                 className={cn(
                   "flex items-center gap-3 w-full text-left rounded-[11px] px-3 py-2.5 text-[14.5px] font-semibold",
-                  active ? "bg-secondary text-primary" : "text-[#4a4d44] hover:bg-muted"
+                  active ? "bg-secondary text-primary" : "text-foreground hover:bg-muted"
                 )}
               >
                 <Icon size={20} className={active ? "text-primary" : "text-muted-foreground"} />
@@ -129,7 +132,7 @@ export function AppShell({
           {t("nav_all_businesses")}
         </a>
         <LangToggleButton variant="block" className="mb-2.5" />
-        <div className="flex items-center gap-2.5 p-2.5 border-t border-[#eeece5] mt-0.5">
+        <div className="flex items-center gap-2.5 p-2.5 border-t border-border mt-0.5">
           <Link href="/account" className="flex items-center gap-2.5 min-w-0 flex-1">
             <span className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[13px] font-semibold flex-none">
               {initials(fullName)}
@@ -150,8 +153,9 @@ export function AppShell({
       </aside>
 
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Header */}
-        <header className="h-[60px] flex-none flex items-center gap-3 px-4 border-b border-border bg-card sticky top-0 z-30">
+        {/* Header — h-[var(--topbar-h)]: same 56px as the hub and the game
+            shop. See DESIGN.md. */}
+        <header className="h-[var(--topbar-h)] flex-none flex items-center gap-3 px-4 border-b border-border bg-card sticky top-0 z-[var(--z-sticky)]">
           {isSessionRoute && (
             <Link
               href="/dashboard"
@@ -177,13 +181,19 @@ export function AppShell({
 
         <main className="flex-1 overflow-y-auto p-4 md:p-[26px_30px]">
           {children}
-          <div className="h-[78px] md:hidden" />
+          <div className="h-[calc(var(--bottomnav-h)+env(safe-area-inset-bottom))] md:hidden" />
         </main>
       </div>
 
-      {/* Mobile bottom nav */}
-      <nav className="md:hidden fixed left-0 right-0 bottom-0 h-[66px] bg-card border-t border-border flex z-40 pb-[env(safe-area-inset-bottom)]">
-        {navItems.map((item) => {
+      {/* Mobile bottom nav — the 3 daily destinations, same for both roles.
+          Superadmin-only items, account, audit, business switcher and
+          language all live in the More sheet instead — see DESIGN.md's
+          "max 5 tabs, 4 primary + More" rule. */}
+      <nav
+        className="md:hidden fixed left-0 right-0 bottom-0 bg-card border-t border-border flex z-[var(--z-nav)] pb-[env(safe-area-inset-bottom)]"
+        style={{ height: "var(--bottomnav-h)" }}
+      >
+        {NAV_ITEMS.map((item) => {
           const active = activeTopLevel === item.href;
           const Icon = item.icon;
           return (
@@ -200,8 +210,81 @@ export function AppShell({
             </Link>
           );
         })}
+        <button
+          type="button"
+          onClick={() => setMore(true)}
+          className={cn(
+            "flex-1 flex flex-col items-center justify-center gap-0.5 border-none bg-transparent py-2",
+            more ? "text-primary" : "text-muted-foreground"
+          )}
+        >
+          <MoreHorizontal size={20} />
+          <span className="text-[10.5px] font-semibold">{t("nav_more")}</span>
+        </button>
       </nav>
 
+      {/* "More" sheet — sidebar footer contents, for phones. */}
+      <Sheet open={more} onOpenChange={setMore}>
+        <SheetContent side="bottom" className="rounded-t-3xl max-h-[80vh] overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>{t("nav_more")}</SheetTitle>
+          </SheetHeader>
+          <div className="px-4 pb-4 flex flex-col gap-0.5">
+            {role === "superadmin" &&
+              SUPERADMIN_NAV_ITEMS.map((item) => {
+                const active = activeTopLevel === item.href;
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMore(false)}
+                    className={cn(
+                      "flex items-center gap-3 w-full rounded-[11px] px-3 py-2.5 text-[14.5px] font-semibold",
+                      active ? "bg-secondary text-primary" : "text-foreground hover:bg-muted"
+                    )}
+                  >
+                    <Icon size={20} className={active ? "text-primary" : "text-muted-foreground"} />
+                    <span>{t(item.labelKey)}</span>
+                  </Link>
+                );
+              })}
+            <Link
+              href="/account"
+              onClick={() => setMore(false)}
+              className="flex items-center gap-3 w-full rounded-[11px] px-3 py-2.5 text-[14.5px] font-semibold text-foreground hover:bg-muted"
+            >
+              <User size={20} className="text-muted-foreground" />
+              <span>{t("nav_account")}</span>
+            </Link>
+            {role === "superadmin" && (
+              <a
+                href="/admin/audit?app=billiards"
+                className="flex items-center gap-3 w-full rounded-[11px] px-3 py-2.5 text-[14.5px] font-semibold text-foreground hover:bg-muted"
+              >
+                <ScrollText size={20} className="text-muted-foreground" />
+                <span>{t("nav_audit")}</span>
+              </a>
+            )}
+            <a
+              href="/admin/apps"
+              className="flex items-center gap-3 w-full rounded-[11px] px-3 py-2.5 text-[14.5px] font-semibold text-foreground hover:bg-muted"
+            >
+              <Grid2x2 size={20} className="text-muted-foreground" />
+              <span>{t("nav_all_businesses")}</span>
+            </a>
+            <div className="mt-1.5 pt-2.5 border-t border-border flex items-center justify-between gap-3 px-3">
+              <LangToggleButton variant="compact" />
+              <form action={logout}>
+                <button title={t("logout")} className="bg-transparent border-none cursor-pointer text-muted-foreground p-1.5 inline-flex items-center gap-1.5 text-[13px] font-semibold">
+                  <LogOut size={17} />
+                  {t("logout")}
+                </button>
+              </form>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

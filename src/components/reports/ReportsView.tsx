@@ -158,7 +158,7 @@ export function ReportsView({
   return (
     <div className="max-w-[1080px] mx-auto animate-in fade-in slide-in-from-bottom-2 duration-300">
       <div className="flex flex-wrap items-center gap-2.5 mb-4.5">
-        <div className="inline-flex bg-[#eae8e1] rounded-[11px] p-1">
+        <div className="inline-flex bg-muted rounded-[11px] p-1">
           {(["day", "week", "month", "custom"] as Range[]).map((r) => (
             <button
               key={r}
@@ -190,8 +190,8 @@ export function ReportsView({
       <div className="mb-4">
         <div className="text-[12.5px] font-semibold text-muted-foreground mb-2">{t("rep_alltime")}</div>
         <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))" }}>
-          <div className="rounded-[14px] p-4 px-4.5 text-[#eef3ef]" style={{ background: "#234a38" }}>
-            <div className="text-[12.5px] text-[#9bc3ad]">{t("rep_total_rev")}</div>
+          <div className="rounded-[14px] p-4 px-4.5 text-white" style={{ background: "var(--brand-deep)" }}>
+            <div className="text-[12.5px] text-white/65">{t("rep_total_rev")}</div>
             <div className="text-[26px] font-bold font-mono mt-1">{formatMoney(allTime.revenue, lang)}</div>
           </div>
           <div className="bg-card border border-border rounded-[14px] p-4 px-4.5">
@@ -278,18 +278,18 @@ export function ReportsView({
             <span className="text-muted-foreground">{t("rep_time_rev")}</span>
             <span className="font-semibold font-mono">{formatMoney(timeRev, lang)}</span>
           </div>
-          <div className="h-2.5 bg-[#eef0ec] rounded-md overflow-hidden mb-3.5">
+          <div className="h-2.5 bg-muted rounded-md overflow-hidden mb-3.5">
             <div className="h-full bg-primary rounded-md" style={{ width: `${timePct}%` }} />
           </div>
           <div className="flex justify-between text-[13px] mb-1.5">
             <span className="text-muted-foreground">{t("rep_fb_rev")}</span>
             <span className="font-semibold font-mono">{formatMoney(fbRev, lang)}</span>
           </div>
-          <div className="h-2.5 bg-[#eef0ec] rounded-md overflow-hidden">
+          <div className="h-2.5 bg-muted rounded-md overflow-hidden">
             <div className="h-full rounded-md" style={{ width: `${fbPct}%`, background: "#c69a3a" }} />
           </div>
           {waivedMinutes > 0 && (
-            <div className="flex justify-between text-[12px] mt-3.5 pt-3 border-t border-[#f1efe8] text-muted-foreground">
+            <div className="flex justify-between text-[12px] mt-3.5 pt-3 border-t border-border text-muted-foreground">
               <span>{t("waived")}</span>
               <span className="font-mono">
                 {waivedMinutes} {t("min_short")} · {waivedCount}
@@ -309,8 +309,8 @@ export function ReportsView({
                     {u.hours}h · {formatMoney(u.rev, lang)}
                   </span>
                 </div>
-                <div className="h-2 bg-[#eef0ec] rounded overflow-hidden">
-                  <div className="h-full rounded" style={{ width: `${u.pct}%`, background: "#234a38" }} />
+                <div className="h-2 bg-muted rounded overflow-hidden">
+                  <div className="h-full rounded" style={{ width: `${u.pct}%`, background: "var(--brand-deep)" }} />
                 </div>
               </div>
             ))}
@@ -408,7 +408,7 @@ export function ReportsView({
           </div>
           <div className="flex flex-col gap-0.5 max-h-[320px] overflow-y-auto">
             {history.map((s) => (
-              <div key={s.id} className="flex items-center gap-2.5 py-2.5 border-b border-[#f1efe8]">
+              <div key={s.id} className="flex items-center gap-2.5 py-2.5 border-b border-border">
                 <div className="flex-1 min-w-0">
                   <div className="text-[13.5px] font-semibold">{tableName.get(s.table_id)}</div>
                   <div className="text-[11.5px] text-muted-foreground">
@@ -423,11 +423,11 @@ export function ReportsView({
                   </div>
                 </div>
                 {s.void_reason && (
-                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#fbf6e7] text-warning flex-none">
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-warning-foreground text-warning flex-none">
                     {t("void_badge")}
                   </span>
                 )}
-                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#f0efe9] text-muted-foreground flex-none">
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground flex-none">
                   {s.payment_method ? t(METHOD_LABEL_KEY[s.payment_method]) : ""}
                 </span>
                 <span className="text-[13.5px] font-bold font-mono w-[82px] text-right">
@@ -442,7 +442,7 @@ export function ReportsView({
                 ? `/reports/history?range=custom&month=${activeMonth}&year=${activeYear}`
                 : `/reports/history?range=${range}`
             }
-            className="block text-center text-[13px] font-semibold text-primary mt-3 pt-3 border-t border-[#f1efe8]"
+            className="block text-center text-[13px] font-semibold text-primary mt-3 pt-3 border-t border-border"
           >
             {t("see_more")}
           </Link>

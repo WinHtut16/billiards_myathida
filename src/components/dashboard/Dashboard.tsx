@@ -68,7 +68,7 @@ export function Dashboard({
         </div>
         <div className="flex-1" />
         <div className="flex items-center gap-2 bg-secondary rounded-xl px-4 py-3">
-          <span className="text-[12.5px] text-[#5a6b60]">{t("dash_today_rev")}</span>
+          <span className="text-[12.5px] text-muted-foreground">{t("dash_today_rev")}</span>
           <span className="text-base font-bold font-mono text-primary">{formatMoney(todayRevenue, lang)}</span>
         </div>
       </div>

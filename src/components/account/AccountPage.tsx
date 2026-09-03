@@ -60,14 +60,14 @@ export function AccountPage({ admin }: { admin: Admin }) {
       <form action={profileAction} className="bg-card border border-border rounded-[14px] p-5 flex flex-col gap-4">
         <div className="text-[15px] font-bold">{t("myaccount_profile")}</div>
         <div>
-          <Label htmlFor="full_name" className="mb-1.5 text-[13px] font-semibold text-[#4a4d44]">
+          <Label htmlFor="full_name" className="mb-1.5 text-[13px] font-semibold text-foreground">
             {t("name")}
           </Label>
           <Input id="full_name" name="full_name" defaultValue={admin.full_name} required />
         </div>
         {admin.role === "admin" && (
           <div>
-            <Label htmlFor="phone" className="mb-1.5 text-[13px] font-semibold text-[#4a4d44]">
+            <Label htmlFor="phone" className="mb-1.5 text-[13px] font-semibold text-foreground">
               {t("phone")}
             </Label>
             <Input id="phone" name="phone" type="tel" defaultValue={admin.phone ?? ""} placeholder={t("phone_ph")} required />
@@ -89,13 +89,13 @@ export function AccountPage({ admin }: { admin: Admin }) {
       >
         <div className="text-[15px] font-bold">{t("myaccount_password")}</div>
         <div>
-          <Label htmlFor="account_password" className="mb-1.5 text-[13px] font-semibold text-[#4a4d44]">
+          <Label htmlFor="account_password" className="mb-1.5 text-[13px] font-semibold text-foreground">
             {t("new_password")}
           </Label>
           <PasswordInput id="account_password" name="password" required minLength={8} autoComplete="new-password" />
         </div>
         <div>
-          <Label htmlFor="account_confirm" className="mb-1.5 text-[13px] font-semibold text-[#4a4d44]">
+          <Label htmlFor="account_confirm" className="mb-1.5 text-[13px] font-semibold text-foreground">
             {t("confirm_password")}
           </Label>
           <PasswordInput id="account_confirm" name="confirm" required minLength={8} autoComplete="new-password" />

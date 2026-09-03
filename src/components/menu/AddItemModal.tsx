@@ -58,7 +58,7 @@ export function AddItemModal({
         </DialogHeader>
         <form action={formAction} className="flex flex-col gap-3.5">
           <div>
-            <Label className="mb-1.5 text-[12.5px] font-semibold text-[#4a4d44]">Category</Label>
+            <Label className="mb-1.5 text-[12.5px] font-semibold text-foreground">Category</Label>
             <select
               name="category_id"
               defaultValue={defaultCategoryId}
@@ -72,26 +72,26 @@ export function AddItemModal({
             </select>
           </div>
           <div>
-            <Label htmlFor="name_en" className="mb-1.5 text-[12.5px] font-semibold text-[#4a4d44]">
+            <Label htmlFor="name_en" className="mb-1.5 text-[12.5px] font-semibold text-foreground">
               {t("name")} (EN)
             </Label>
             <Input id="name_en" name="name_en" required />
           </div>
           <div>
-            <Label htmlFor="name_my" className="mb-1.5 text-[12.5px] font-semibold text-[#4a4d44]">
+            <Label htmlFor="name_my" className="mb-1.5 text-[12.5px] font-semibold text-foreground">
               {t("name")} (မြန်မာ)
             </Label>
             <Input id="name_my" name="name_my" />
           </div>
           <div className="flex gap-3">
             <div className="flex-1">
-              <Label htmlFor="price" className="mb-1.5 text-[12.5px] font-semibold text-[#4a4d44]">
+              <Label htmlFor="price" className="mb-1.5 text-[12.5px] font-semibold text-foreground">
                 {t("price")}
               </Label>
               <Input id="price" name="price" type="number" min={0} required className="font-mono" />
             </div>
             <div className="flex-1">
-              <Label htmlFor="stock" className="mb-1.5 text-[12.5px] font-semibold text-[#4a4d44]">
+              <Label htmlFor="stock" className="mb-1.5 text-[12.5px] font-semibold text-foreground">
                 {t("stock")}
               </Label>
               <Input id="stock" name="stock" type="number" min={0} className="font-mono" />
