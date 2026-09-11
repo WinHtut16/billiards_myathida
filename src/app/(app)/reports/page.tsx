@@ -1,7 +1,7 @@
 import { ReportsView } from "@/components/reports/ReportsView";
 import { getClosedSessions, getAllTimeSummary } from "@/lib/data/sessions";
 import { getAllTables } from "@/lib/data/tables";
-import { getCurrentAdmin } from "@/lib/data/admin";
+import { isSuperadmin } from "@/lib/auth/guards";
 import { resolveRangeBounds, type Range } from "@/lib/reports/range";
 
 export default async function ReportsPage({
@@ -17,11 +17,11 @@ export default async function ReportsPage({
 
   const { from, to, spanDays } = resolveRangeBounds(range, month, year);
 
-  const [sessions, tables, allTime, me] = await Promise.all([
+  const [sessions, tables, allTime, superadmin] = await Promise.all([
     getClosedSessions({ from, to }),
     getAllTables(),
     getAllTimeSummary(),
-    getCurrentAdmin(),
+    isSuperadmin(),
   ]);
 
   return (
@@ -33,7 +33,7 @@ export default async function ReportsPage({
       sessions={sessions}
       tables={tables}
       allTime={allTime}
-      isSuperadmin={me?.role === "superadmin"}
+      isSuperadmin={superadmin}
     />
   );
 }

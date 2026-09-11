@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation";
 import { ManageHistoryPage } from "@/components/reports/ManageHistoryPage";
-import { getCurrentAdmin } from "@/lib/data/admin";
+import { isSuperadmin } from "@/lib/auth/guards";
 
 export default async function ManageHistory() {
-  const me = await getCurrentAdmin();
-  if (me?.role !== "superadmin") redirect("/reports");
+  if (!(await isSuperadmin())) redirect("/reports");
   return <ManageHistoryPage />;
 }

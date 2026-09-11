@@ -1,10 +1,15 @@
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/shell/AppShell";
 import { getCurrentAdmin } from "@/lib/data/admin";
+import { isSuperadmin } from "@/lib/auth/guards";
 import { getSettings } from "@/lib/data/settings";
 
 export default async function AppGroupLayout({ children }: { children: React.ReactNode }) {
-  const [admin, settings] = await Promise.all([getCurrentAdmin(), getSettings()]);
+  const [admin, settings, superadmin] = await Promise.all([
+    getCurrentAdmin(),
+    getSettings(),
+    isSuperadmin(),
+  ]);
 
   // The proxy already gates unauthenticated users; this covers the edge
   // case of a valid Supabase Auth session with no matching admins row
@@ -14,7 +19,15 @@ export default async function AppGroupLayout({ children }: { children: React.Rea
   }
 
   return (
-    <AppShell fullName={admin.full_name} role={admin.role} businessName={settings.business_name}>
+    // admin.role is the local mirror of the grant, not the grant itself. The
+    // whole superadmin half of the navigation hangs off this prop, so it has
+    // to come from the same place the RLS policies read: public.app_access,
+    // via billiards.is_superadmin().
+    <AppShell
+      fullName={admin.full_name}
+      role={superadmin ? "superadmin" : "admin"}
+      businessName={settings.business_name}
+    >
       {children}
     </AppShell>
   );

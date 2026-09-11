@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getCurrentAdmin } from "@/lib/data/admin";
+import { isSuperadmin } from "@/lib/auth/guards";
 import { ExportPanel } from "@/components/export/ExportPanel";
 
 /**
@@ -7,7 +7,6 @@ import { ExportPanel } from "@/components/export/ExportPanel";
  * and the route enforces it again, so this redirect only decides what is SHOWN.
  */
 export default async function ExportPage() {
-  const me = await getCurrentAdmin();
-  if (me?.role !== "superadmin") redirect("/reports");
+  if (!(await isSuperadmin())) redirect("/reports");
   return <ExportPanel />;
 }

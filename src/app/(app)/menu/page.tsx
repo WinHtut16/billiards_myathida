@@ -1,8 +1,8 @@
 import { MenuPage } from "@/components/menu/MenuPage";
 import { getMenu } from "@/lib/data/menu";
-import { getCurrentAdmin } from "@/lib/data/admin";
+import { isSuperadmin } from "@/lib/auth/guards";
 
 export default async function Menu() {
-  const [{ categories, items }, me] = await Promise.all([getMenu(), getCurrentAdmin()]);
-  return <MenuPage categories={categories} items={items} isSuperadmin={me?.role === "superadmin"} />;
+  const [{ categories, items }, superadmin] = await Promise.all([getMenu(), isSuperadmin()]);
+  return <MenuPage categories={categories} items={items} isSuperadmin={superadmin} />;
 }

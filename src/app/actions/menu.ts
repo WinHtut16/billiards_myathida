@@ -9,6 +9,13 @@ export interface ActionResult {
 }
 
 export async function createMenuItem(formData: FormData): Promise<ActionResult> {
+  // Creating an item is catalogue work, same rank as editing one. Without
+  // this the only thing stopping a plain admin is the RLS policy, and what
+  // the user would see is Postgres' "new row violates row-level security
+  // policy" rather than a sentence.
+  const guard = await requireSuperadmin();
+  if (guard.error) return guard;
+
   const categoryId = String(formData.get("category_id") ?? "");
   const nameEn = String(formData.get("name_en") ?? "").trim();
   const nameMy = String(formData.get("name_my") ?? "").trim() || nameEn;
@@ -33,7 +40,7 @@ export async function createMenuItem(formData: FormData): Promise<ActionResult> 
   return {};
 }
 
-/** Full item edit (name/price/category/stock) — superadmin only; day-to-day stock changes stay open to both roles via adjustStock/restockItem. */
+/** Full item edit (name/price/category/stock) — superadmin only, like every other catalogue write including adjustStock/restockItem. */
 export async function updateMenuItem(formData: FormData): Promise<ActionResult> {
   const guard = await requireSuperadmin();
   if (guard.error) return guard;
@@ -79,11 +86,22 @@ export async function deleteMenuItem(menuItemId: string): Promise<ActionResult> 
   return {};
 }
 
+/**
+ * Superadmin only, matching futsal reward stock and game.set_stock. Ordinary
+ * sales are untouched: taking an order goes through add_order_item, which
+ * moves stock itself and is open to any admin on shift.
+ *
+ * adjust_stock() checks is_superadmin() too. This guard is here so the refusal
+ * is a sentence rather than the raw "not authorized" the RPC raises.
+ */
 export async function adjustStock(
   menuItemId: string,
   delta: number,
   reason: "restock" | "adjustment" = "adjustment"
 ): Promise<ActionResult> {
+  const guard = await requireSuperadmin();
+  if (guard.error) return guard;
+
   const supabase = await createClient();
   const { error } = await supabase.rpc("adjust_stock", {
     p_menu_item_id: menuItemId,

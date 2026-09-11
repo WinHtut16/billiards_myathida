@@ -27,3 +27,21 @@ export async function requireSuperadmin(): Promise<GuardResult> {
 
   return { userId: user.id };
 }
+
+/**
+ * The same question as requireSuperadmin(), asked for rendering rather than
+ * for authorization: should this person see the superadmin controls?
+ *
+ * Pages used to read billiards.admins.role for this. That column is a mirror
+ * written by grant_app_access() -- it is NOT the source of truth, and the db
+ * tests assert as much ("local admins.role=superadmin confers nothing"). Any
+ * drift between the mirror and public.app_access showed up as buttons that
+ * were there and did nothing, or -- worse, now that stock is superadmin-only
+ * -- buttons that were missing for someone who really is a superadmin.
+ * Asking Postgres the same question the policy asks removes the gap.
+ */
+export async function isSuperadmin(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("is_superadmin");
+  return !error && data === true;
+}

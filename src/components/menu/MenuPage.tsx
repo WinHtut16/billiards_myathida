@@ -94,17 +94,21 @@ export function MenuPage({
             </button>
           ))}
         </div>
-        <Button onClick={() => setAddOpen(true)} className="h-auto py-2.5 px-4">
-          <Plus size={18} />
-          {t("add_item")}
-        </Button>
+        {/* Catalogue work is superadmin-only in all three businesses now, so
+            the control goes with the permission rather than failing on click. */}
+        {isSuperadmin && (
+          <Button onClick={() => setAddOpen(true)} className="h-auto py-2.5 px-4">
+            <Plus size={18} />
+            {t("add_item")}
+          </Button>
+        )}
       </div>
 
       {visibleItems.length === 0 && (
         <EmptyState
           icon={PackageSearch}
           message={t("menu_empty")}
-          action={{ label: t("add_item"), onClick: () => setAddOpen(true) }}
+          action={isSuperadmin ? { label: t("add_item"), onClick: () => setAddOpen(true) } : undefined}
         />
       )}
 
@@ -141,28 +145,36 @@ export function MenuPage({
                 </div>
               </div>
               <div className="flex gap-1.5 flex-none">
-                <button
-                  onClick={() => handleAdjust(item.id, -1)}
-                  disabled={pending || item.stock_qty <= 0}
-                  className="w-[34px] h-[34px] rounded-[9px] border border-border bg-card inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
-                >
-                  <Minus size={16} />
-                </button>
-                <button
-                  onClick={() => handleAdjust(item.id, 1)}
-                  disabled={pending}
-                  className="w-[34px] h-[34px] rounded-[9px] border border-border bg-card inline-flex items-center justify-center cursor-pointer"
-                >
-                  <Plus size={16} />
-                </button>
-                <button
-                  onClick={() => handleRestock(item.id)}
-                  disabled={pending}
-                  className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-[9px] border border-secondary bg-secondary text-primary text-[13px] font-semibold cursor-pointer"
-                >
-                  <RefreshCw size={14} className={pending ? "animate-spin" : undefined} />
-                  {t("restock")}
-                </button>
+                {/* Hand-editing stock is catalogue work: superadmin only, to
+                    match futsal reward stock and game.set_stock. A plain admin
+                    still sees the count, and still moves it the normal way --
+                    by taking an order, which goes through add_order_item. */}
+                {isSuperadmin && (
+                  <>
+                    <button
+                      onClick={() => handleAdjust(item.id, -1)}
+                      disabled={pending || item.stock_qty <= 0}
+                      className="w-[34px] h-[34px] rounded-[9px] border border-border bg-card inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+                    >
+                      <Minus size={16} />
+                    </button>
+                    <button
+                      onClick={() => handleAdjust(item.id, 1)}
+                      disabled={pending}
+                      className="w-[34px] h-[34px] rounded-[9px] border border-border bg-card inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <Plus size={16} />
+                    </button>
+                    <button
+                      onClick={() => handleRestock(item.id)}
+                      disabled={pending}
+                      className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-[9px] border border-secondary bg-secondary text-primary text-[13px] font-semibold cursor-pointer"
+                    >
+                      <RefreshCw size={14} className={pending ? "animate-spin" : undefined} />
+                      {t("restock")}
+                    </button>
+                  </>
+                )}
                 {isSuperadmin && (
                   <button
                     onClick={() => setEditTarget(item)}
