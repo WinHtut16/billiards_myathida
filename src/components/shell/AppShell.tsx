@@ -87,6 +87,7 @@ export function AppShell({
             const Icon = item.icon;
             return (
               <Link
+                prefetch={false}
                 key={item.href}
                 href={item.href}
                 className={cn(
@@ -133,7 +134,7 @@ export function AppShell({
         </a>
         <LangToggleButton variant="block" className="mb-2.5" />
         <div className="flex items-center gap-2.5 p-2.5 border-t border-border mt-0.5">
-          <Link href="/account" className="flex items-center gap-2.5 min-w-0 flex-1">
+          <Link prefetch={false} href="/account" className="flex items-center gap-2.5 min-w-0 flex-1">
             <span className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[13px] font-semibold flex-none">
               {initials(fullName)}
             </span>
@@ -158,6 +159,7 @@ export function AppShell({
         <header className="h-[var(--topbar-h)] flex-none flex items-center gap-3 px-4 border-b border-border bg-card sticky top-0 z-[var(--z-sticky)]">
           {isSessionRoute && (
             <Link
+              prefetch={false}
               href="/dashboard"
               className="bg-background border border-border rounded-[10px] w-[38px] h-[38px] inline-flex items-center justify-center flex-none"
             >
@@ -172,6 +174,7 @@ export function AppShell({
             <LangToggleButton variant="compact" />
           </div>
           <Link
+            prefetch={false}
             href="/account"
             className="w-[38px] h-[38px] rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[13px] font-semibold flex-none"
           >
@@ -198,6 +201,7 @@ export function AppShell({
           const Icon = item.icon;
           return (
             <Link
+              prefetch={false}
               key={item.href}
               href={item.href}
               className={cn(
@@ -236,6 +240,7 @@ export function AppShell({
                 const Icon = item.icon;
                 return (
                   <Link
+                    prefetch={false}
                     key={item.href}
                     href={item.href}
                     onClick={() => setMore(false)}
@@ -250,6 +255,7 @@ export function AppShell({
                 );
               })}
             <Link
+              prefetch={false}
               href="/account"
               onClick={() => setMore(false)}
               className="flex items-center gap-3 w-full rounded-[11px] px-3 py-2.5 text-[14.5px] font-semibold text-foreground hover:bg-muted"
