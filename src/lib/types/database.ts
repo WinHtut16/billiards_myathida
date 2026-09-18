@@ -136,6 +136,18 @@ export type Database = {
       // public schema; these two wrap it so RLS and app code cannot disagree.
       is_active_admin: { Args: Record<string, never>; Returns: boolean };
       is_superadmin: { Args: Record<string, never>; Returns: boolean };
+      // Perf audit (2026-09-18), supabase/perf-rls-initplan-migration.sql —
+      // NOT YET APPLIED to production (owner must run it first). Declared
+      // with `out` params, not `returns table(...)/setof` — same
+      // single-composite-row shape as checkout_session's `returns sessions`
+      // below, so `data` is one object, not an array to unwrap. getAllTimeSummary
+      // falls back to the old paged-sum path if the RPC errors (e.g.
+      // not-yet-run migration) — same defensive-read pattern as getSettings()
+      // against a column that hasn't been added yet.
+      sessions_summary: {
+        Args: { p_from?: string | null; p_to?: string | null };
+        Returns: { revenue: number; time_revenue: number; food_revenue: number; session_count: number };
+      };
     };
   };
 };

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
 export interface GuardResult {
@@ -39,9 +40,16 @@ export async function requireSuperadmin(): Promise<GuardResult> {
  * were there and did nothing, or -- worse, now that stock is superadmin-only
  * -- buttons that were missing for someone who really is a superadmin.
  * Asking Postgres the same question the policy asks removes the gap.
+ *
+ * React request-scoped cache(): (app)/layout.tsx calls this to decide the
+ * nav, and reports/menu/history pages under it call it again for the same
+ * question — without memoizing, every one of those was a second is_superadmin
+ * RPC round trip on the same request. Not applied to requireSuperadmin()
+ * above: that one gates a mutation and must re-ask Postgres fresh every time,
+ * never reuse an answer from earlier in the same request.
  */
-export async function isSuperadmin(): Promise<boolean> {
+export const isSuperadmin = cache(async (): Promise<boolean> => {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("is_superadmin");
   return !error && data === true;
-}
+});

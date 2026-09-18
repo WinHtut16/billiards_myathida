@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllPages } from "@/lib/data/paging";
 import { SPECS, MY_OFFSET, type Bounds } from "@/lib/data/export-spec";
 
 // exceljs needs Node APIs; the edge runtime cannot build the workbook.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const PAGE = 1000;
 
 /**
  * The whole hall as a spreadsheet.
@@ -36,30 +35,37 @@ async function fetchAll(
   bounds: Bounds,
 ): Promise<Record<string, unknown>[]> {
   const select = spec.columns.map((c) => c.key).join(",");
-  const rows: Record<string, unknown>[] = [];
 
-  // Paged: a hall with a year of trading outgrows PostgREST's default cap, and
-  // a backup that silently stops at 1000 rows is worse than no backup.
-  for (let from = 0; ; from += PAGE) {
-    let q = db
-      .from(spec.table)
-      .select(select)
-      .order(spec.orderCol, { ascending: true })
-      .range(from, from + PAGE - 1);
+  // Paged via the shared helper (src/lib/data/paging.ts): a hall with a year
+  // of trading outgrows PostgREST's default 1000-row cap, and a backup that
+  // silently stops at 1000 rows is worse than no backup. Unlike the
+  // report-page callers of fetchAllPages, a page error here must fail the
+  // whole export rather than hand back a silently-partial workbook.
+  return fetchAllPages<Record<string, unknown>>(
+    (from, to) => {
+      let q = db
+        .from(spec.table)
+        .select(select)
+        .order(spec.orderCol, { ascending: true })
+        .range(from, to);
 
-    if (bounds && spec.filter) {
-      q = q
-        .gte(spec.filter.col, `${bounds.startDate}T00:00:00${MY_OFFSET}`)
-        .lt(spec.filter.col, `${bounds.endDate}T00:00:00${MY_OFFSET}`);
+      if (bounds && spec.filter) {
+        q = q
+          .gte(spec.filter.col, `${bounds.startDate}T00:00:00${MY_OFFSET}`)
+          .lt(spec.filter.col, `${bounds.endDate}T00:00:00${MY_OFFSET}`);
+      }
+
+      return q as unknown as PromiseLike<{
+        data: Record<string, unknown>[] | null;
+        error: { message: string } | null;
+      }>;
+    },
+    {
+      onError: (message) => {
+        throw new Error(`${spec.table}: ${message}`);
+      },
     }
-
-    const { data, error } = await q;
-    if (error) throw new Error(`${spec.table}: ${error.message}`);
-    const page = (data as unknown as Record<string, unknown>[]) ?? [];
-    rows.push(...page);
-    if (page.length < PAGE) break;
-  }
-  return rows;
+  );
 }
 
 export async function GET(req: Request) {

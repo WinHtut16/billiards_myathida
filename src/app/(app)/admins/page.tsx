@@ -1,7 +1,20 @@
+import { redirect } from "next/navigation";
 import { AdminsPage } from "@/components/admins/AdminsPage";
 import { getAdmins } from "@/lib/data/admins";
+import { isSuperadmin } from "@/lib/auth/guards";
 
+/**
+ * Superadmin only, matching the other superadmin screens (export,
+ * reports/manage-history) — and same as those, the route enforces it again
+ * rather than relying on the nav hiding the link. This used to also be
+ * enforced by this zone's proxy (SUPERADMIN_ONLY_PATHS); that proxy was never
+ * actually registered (see AGENTS.md) and has been removed, so this check is
+ * now the only one. `isSuperadmin()` is React `cache()`-memoized, and
+ * (app)/layout.tsx already calls it once per request for the nav, so this
+ * costs nothing extra.
+ */
 export default async function Admins() {
+  if (!(await isSuperadmin())) redirect("/dashboard");
   const admins = await getAdmins();
   return <AdminsPage admins={admins} />;
 }

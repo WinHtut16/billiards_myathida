@@ -16,10 +16,14 @@
  * cleaning the parameter is enough: the payload is still returned as RSC, just
  * for the right record.
  *
- * If more dynamic routes appear here, prefer stripping this once in
- * `src/lib/supabase/proxy.ts` with a NextResponse.rewrite rather than repeating
- * this call - it is only done per-parameter today because /session/[id] is the
- * zone's only dynamic route, so the blast radius of getting it wrong is one page.
+ * If more dynamic routes appear here and stripping this per-parameter gets
+ * unwieldy, the shared place to do it once would be a proxy.ts with a
+ * NextResponse.rewrite — this zone doesn't have one (see git history: it was
+ * exported under a misspelled config key and never actually ran; removed
+ * 2026-09-18 rather than fixed, since nothing it did wasn't already covered
+ * by the hub's gate, this layout's own redirect, and RLS). Today it's only
+ * done per-parameter because /session/[id] is the zone's only dynamic route,
+ * so the blast radius of getting it wrong is one page.
  */
 export function cleanRouteParam(value: string): string {
   return value.endsWith(".rsc") ? value.slice(0, -".rsc".length) : value;

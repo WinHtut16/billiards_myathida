@@ -43,8 +43,11 @@ export async function logout() {
   //
   // redirect() resolves against this app's basePath, so "/admin/login" would
   // become "/admin/billiards/admin/login". Landing on /dashboard with the
-  // session already cleared means the proxy immediately bounces the browser out
-  // to /admin/login with a relative Location — which is the one redirect that
-  // reliably escapes the basePath. One extra hop, no path arithmetic.
+  // session already cleared sends the browser back through the HUB's rewrite,
+  // and the hub's own middleware (not anything in this repo) sees no user on
+  // an admin route and bounces it to /admin/login with an absolute redirect —
+  // which is the one redirect that reliably escapes the basePath. One extra
+  // hop, no path arithmetic. (This zone has no proxy/middleware of its own —
+  // see AGENTS.md and src/lib/route-param.ts for why.)
   redirect("/dashboard");
 }
