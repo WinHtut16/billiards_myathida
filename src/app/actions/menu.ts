@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { requireSuperadmin } from "@/lib/auth/guards";
+import { requireActiveAdmin, requireSuperadmin } from "@/lib/auth/guards";
 
 export interface ActionResult {
   error?: string;
@@ -73,33 +73,49 @@ export async function updateMenuItem(formData: FormData): Promise<ActionResult> 
   return {};
 }
 
-/** Soft-delete: order_items/stock_movements hold a not-null FK to menu_items(id), so hard-deleting an item with any order history fails. Flipping is_active hides it from the menu (getMenu filters it) without touching past orders/reports. */
-export async function deleteMenuItem(menuItemId: string): Promise<ActionResult> {
-  const guard = await requireSuperadmin();
+/**
+ * Enable/disable a menu item — any active admin, matching game.set_product_active.
+ * Goes through billiards.set_menu_item_active(), a narrow RPC that only ever
+ * touches `is_active`, because RLS cannot restrict by column and the
+ * menu_items UPDATE policy (superadmin-only) also guards price/name.
+ * Disabling hides an item from the menu (getMenu filters is_active=true)
+ * without touching past orders/reports; it must always be pairable with
+ * re-enabling, or a plain admin could make an item unrecoverable.
+ */
+export async function setMenuItemActive(menuItemId: string, active: boolean): Promise<ActionResult> {
+  const guard = await requireActiveAdmin();
   if (guard.error) return guard;
 
   const supabase = await createClient();
-  const { error } = await supabase.from("menu_items").update({ is_active: false }).eq("id", menuItemId);
+  const { error } = await supabase.rpc("set_menu_item_active", {
+    p_menu_item_id: menuItemId,
+    p_active: active,
+  });
   if (error) return { error: error.message };
 
   revalidatePath("/menu");
   return {};
 }
 
+/** Thin wrapper kept for existing callers: disabling is what "delete" has always meant here (see setMenuItemActive). */
+export async function deleteMenuItem(menuItemId: string): Promise<ActionResult> {
+  return setMenuItemActive(menuItemId, false);
+}
+
 /**
- * Superadmin only, matching futsal reward stock and game.set_stock. Ordinary
- * sales are untouched: taking an order goes through add_order_item, which
- * moves stock itself and is open to any admin on shift.
+ * Any active admin, matching game.set_stock. Ordinary sales are untouched:
+ * taking an order goes through add_order_item, which moves stock itself and
+ * is already open to any admin on shift.
  *
- * adjust_stock() checks is_superadmin() too. This guard is here so the refusal
- * is a sentence rather than the raw "not authorized" the RPC raises.
+ * adjust_stock() checks is_active_admin() too. This guard is here so the
+ * refusal is a sentence rather than the raw "not authorized" the RPC raises.
  */
 export async function adjustStock(
   menuItemId: string,
   delta: number,
   reason: "restock" | "adjustment" = "adjustment"
 ): Promise<ActionResult> {
-  const guard = await requireSuperadmin();
+  const guard = await requireActiveAdmin();
   if (guard.error) return guard;
 
   const supabase = await createClient();

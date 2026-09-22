@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SessionDetailModal } from "@/components/reports/SessionDetailModal";
 import { MonthYearSelect } from "@/components/reports/MonthYearSelect";
 import type { Range } from "@/lib/reports/range";
-import type { OrderItem, PaymentMethod, PoolTable, Session } from "@/lib/types/database";
+import type { AppSettings, OrderItem, PaymentMethod, PoolTable, Session } from "@/lib/types/database";
 import type { DictKey } from "@/lib/i18n/dictionary";
 
 type ClosedSession = Session & { order_items: OrderItem[] };
@@ -30,6 +30,7 @@ export function SessionHistoryPage({
   sessions,
   tables,
   adminNames,
+  settings,
   isSuperadmin,
 }: {
   range: Range;
@@ -38,6 +39,7 @@ export function SessionHistoryPage({
   sessions: ClosedSession[];
   tables: PoolTable[];
   adminNames: Record<string, string>;
+  settings: AppSettings;
   isSuperadmin?: boolean;
 }) {
   const { t, lang } = useLang();
@@ -46,7 +48,7 @@ export function SessionHistoryPage({
   const [rows, setRows] = useState(sessions);
   const [detailTarget, setDetailTarget] = useState<ClosedSession | null>(null);
 
-  function handleVoided(updated: Session) {
+  function handleUpdated(updated: Session) {
     setRows((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)));
     setDetailTarget((prev) => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev));
   }
@@ -146,6 +148,11 @@ export function SessionHistoryPage({
                     {t("void_badge")}
                   </span>
                 )}
+                {!s.void_reason && s.correction_reason && (
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-secondary text-primary flex-none">
+                    {t("corrected_badge")}
+                  </span>
+                )}
                 <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground flex-none">
                   {s.payment_method ? t(METHOD_LABEL_KEY[s.payment_method]) : ""}
                 </span>
@@ -167,8 +174,11 @@ export function SessionHistoryPage({
           openedByName={adminNames[detailTarget.opened_by] ?? "—"}
           closedByName={detailTarget.closed_by ? adminNames[detailTarget.closed_by] ?? "—" : "—"}
           voidedByName={detailTarget.voided_by ? adminNames[detailTarget.voided_by] ?? "—" : undefined}
+          correctedByName={detailTarget.corrected_by ? adminNames[detailTarget.corrected_by] ?? "—" : undefined}
+          settings={settings}
           isSuperadmin={isSuperadmin}
-          onVoided={handleVoided}
+          onVoided={handleUpdated}
+          onCorrected={handleUpdated}
         />
       )}
     </div>

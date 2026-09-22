@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { requireSuperadmin } from "@/lib/auth/guards";
+import { requireActiveAdmin, requireSuperadmin } from "@/lib/auth/guards";
 import { previewClosedSessionsRange } from "@/lib/data/sessions";
 import type { PaymentMethod, Session } from "@/lib/types/database";
 
@@ -125,6 +125,40 @@ export async function voidClosedSessionTime(
     p_void_food: voidFood,
   });
   if (error) return { error: error.message };
+
+  revalidatePath("/reports");
+  revalidatePath("/reports/history");
+  return { session: data ?? undefined };
+}
+
+/**
+ * Re-price a closed session by correcting its duration — any active admin,
+ * same trust level as checkout/the 1-block waive. The RPC re-derives
+ * billed_minutes/time_charge through the same billing rule and keeps the
+ * original figures. Voiding a session outright (voidClosedSessionTime,
+ * above) stays a separate, superadmin-only path. Not available until
+ * billiards-correct-session-migration.sql has been run — PGRST202 (function
+ * not found in the PostgREST schema cache) is mapped to a plain sentence
+ * rather than the raw Postgres error.
+ */
+export async function correctSession(
+  sessionId: string,
+  minutes: number,
+  reason: string
+): Promise<ActionResult & { session?: Session }> {
+  const guard = await requireActiveAdmin();
+  if (guard.error) return guard;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("correct_session", {
+    p_session_id: sessionId,
+    p_minutes: minutes,
+    p_reason: reason,
+  });
+  if (error) {
+    if (error.code === "PGRST202") return { error: "Session correction is not available yet." };
+    return { error: error.message };
+  }
 
   revalidatePath("/reports");
   revalidatePath("/reports/history");

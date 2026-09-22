@@ -30,6 +30,25 @@ export async function requireSuperadmin(): Promise<GuardResult> {
 }
 
 /**
+ * Same shape as requireSuperadmin() but for actions any active admin may
+ * take — restocking, toggling a menu item's availability, correcting a
+ * session's minutes. Still asks Postgres fresh every time rather than
+ * reusing isSuperadmin()'s cached answer below: this gates a mutation.
+ */
+export async function requireActiveAdmin(): Promise<GuardResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Not signed in." };
+
+  const { data: isActive, error } = await supabase.rpc("is_active_admin");
+  if (error || isActive !== true) return { error: "Only active staff can do this." };
+
+  return { userId: user.id };
+}
+
+/**
  * The same question as requireSuperadmin(), asked for rendering rather than
  * for authorization: should this person see the superadmin controls?
  *

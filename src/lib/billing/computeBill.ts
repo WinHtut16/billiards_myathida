@@ -30,6 +30,29 @@ export interface Bill {
  * `boundary + grace_minutes`, so a customer who stops around the minimum but
  * checks out a minute or two later isn't billed a whole extra block.
  */
+/**
+ * The one billing rule, shared by computeBill and previewCorrection.
+ * Mirrors billiards.bill_minutes (billiards-correct-session-migration.sql)
+ * and, before it existed, the inlined arithmetic in checkout_session.
+ */
+export function billMinutes(elapsedMinutes: number, settings: BillingSettings): number {
+  // Defensive: a stored/blank 0 would divide-by-zero into Infinity here. The
+  // DB CHECK constraint (0005_hardening.sql) and updateSettings validation
+  // should prevent this from ever being saved, but this keeps the live
+  // estimate sane even against pre-migration or stale settings data.
+  const incrementMinutes = Math.max(1, settings.increment_minutes || 1);
+  const minMinutes = Math.max(0, settings.min_minutes || 0);
+
+  return Math.max(
+    minMinutes,
+    Math.ceil(Math.max(0, elapsedMinutes - settings.grace_minutes) / incrementMinutes) * incrementMinutes
+  );
+}
+
+export function chargeFor(minutes: number, hourlyRate: number): number {
+  return Math.round((hourlyRate * minutes) / 60);
+}
+
 export function computeBill(
   startedAt: Date | string | number,
   endedAt: Date | string | number,
@@ -40,26 +63,17 @@ export function computeBill(
   const end = new Date(endedAt).getTime();
   const elapsedMinutes = Math.max(0, (end - start) / 60000);
 
-  const chargeFor = (minutes: number) => Math.round((settings.hourly_rate * minutes) / 60);
-
-  // Defensive: a stored/blank 0 would divide-by-zero into Infinity here. The
-  // DB CHECK constraint (0005_hardening.sql) and updateSettings validation
-  // should prevent this from ever being saved, but this keeps the live
-  // estimate sane even against pre-migration or stale settings data.
-  const incrementMinutes = Math.max(1, settings.increment_minutes || 1);
   const minMinutes = Math.max(0, settings.min_minutes || 0);
+  const incrementMinutes = Math.max(1, settings.increment_minutes || 1);
 
-  const billed_minutes = Math.max(
-    minMinutes,
-    Math.ceil(Math.max(0, elapsedMinutes - settings.grace_minutes) / incrementMinutes) * incrementMinutes
-  );
-  const time_charge = chargeFor(billed_minutes);
+  const billed_minutes = billMinutes(elapsedMinutes, settings);
+  const time_charge = chargeFor(billed_minutes, settings.hourly_rate);
 
   // Waiving drops exactly one block, never below the minimum (mirrors the SQL
   // `greatest(min, billed - increment)` clamp).
   const waivedTo = Math.max(minMinutes, billed_minutes - incrementMinutes);
   const waivable_minutes = billed_minutes - waivedTo;
-  const waive_amount = time_charge - chargeFor(waivedTo);
+  const waive_amount = time_charge - chargeFor(waivedTo, settings.hourly_rate);
 
   const food_total = order.reduce((sum, l) => sum + l.unit_price * l.qty, 0);
 
@@ -71,4 +85,28 @@ export function computeBill(
     waivable_minutes,
     waive_amount,
   };
+}
+
+export interface CorrectionPreview {
+  billed_minutes: number;
+  time_charge: number;
+  total: number;
+}
+
+/**
+ * Live preview for the "correct a closed session" form — mirrors
+ * billiards.correct_session exactly: blocks/grace/min come from the current
+ * settings (how the hall rounds today), but the rate is the session's own
+ * snapshot (soldAtRatePerHour), not the live settings rate — a price change
+ * since the customer paid must not move a bill they already agreed to.
+ */
+export function previewCorrection(
+  minutes: number,
+  settings: BillingSettings,
+  soldAtRatePerHour: number,
+  foodTotal: number
+): CorrectionPreview {
+  const billed_minutes = billMinutes(minutes, settings);
+  const time_charge = chargeFor(billed_minutes, soldAtRatePerHour);
+  return { billed_minutes, time_charge, total: time_charge + foodTotal };
 }

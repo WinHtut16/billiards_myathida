@@ -2,7 +2,7 @@ export type Role = "superadmin" | "admin";
 export type Lang = "en" | "my";
 export type SessionStatus = "active" | "closed";
 export type PaymentMethod = "cash" | "kbzpay" | "wave" | "other";
-export type StockReason = "sale" | "restock" | "adjustment";
+export type StockReason = "sale" | "restock" | "adjustment" | "void_return";
 
 // Plain `type` object literals (not `interface`) — interfaces don't satisfy
 // the `extends Record<string, unknown>` constraint Supabase's generic
@@ -72,6 +72,19 @@ export type Session = {
   void_reason: string | null;
   voided_by: string | null;
   voided_at: string | null;
+  // Added by billiards-correct-session-migration.sql. Optional (not just
+  // nullable): reads use select("*"), so a row from before that migration
+  // has run simply lacks these keys — that absence is the feature-detect a
+  // correction UI gates on, rather than a column that is always present but
+  // sometimes null.
+  actual_minutes?: number | null;
+  rate_per_hour?: number | null;
+  original_minutes?: number | null;
+  original_billed_minutes?: number | null;
+  original_total?: number | null;
+  correction_reason?: string | null;
+  corrected_by?: string | null;
+  corrected_at?: string | null;
 };
 
 export type OrderItem = {
@@ -94,6 +107,9 @@ export type StockMovement = {
   session_id: string | null;
   created_by: string | null;
   created_at: string;
+  // Added by billiards-stock-alignment-migration.sql — optional for the same
+  // pre-migration reason as the Session correction fields above.
+  note?: string | null;
 };
 
 type NoRelationships = { Relationships: [] };
@@ -129,6 +145,8 @@ export type Database = {
       add_order_item: { Args: { p_session_id: string; p_menu_item_id: string; p_qty?: number }; Returns: OrderItem };
       remove_order_item: { Args: { p_session_id: string; p_menu_item_id: string; p_qty?: number }; Returns: void };
       adjust_stock: { Args: { p_menu_item_id: string; p_delta: number; p_reason?: "restock" | "adjustment" }; Returns: MenuItem };
+      set_menu_item_active: { Args: { p_menu_item_id: string; p_active: boolean }; Returns: void };
+      correct_session: { Args: { p_session_id: string; p_minutes: number; p_reason: string }; Returns: Session };
       delete_closed_sessions: { Args: { p_to: string; p_from: string | null }; Returns: number };
       set_preferred_lang: { Args: { lang: Lang }; Returns: void };
       update_own_profile: { Args: { p_full_name: string; p_phone: string | null }; Returns: void };

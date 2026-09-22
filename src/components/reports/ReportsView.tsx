@@ -427,6 +427,11 @@ export function ReportsView({
                     {t("void_badge")}
                   </span>
                 )}
+                {!s.void_reason && s.correction_reason && (
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-secondary text-primary flex-none">
+                    {t("corrected_badge")}
+                  </span>
+                )}
                 <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground flex-none">
                   {s.payment_method ? t(METHOD_LABEL_KEY[s.payment_method]) : ""}
                 </span>

@@ -2,15 +2,15 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { toast } from "sonner";
-import { Plus, Minus, RefreshCw, Pencil, Trash2, PackageSearch } from "lucide-react";
+import { Plus, Minus, RefreshCw, Pencil, History, PackageSearch } from "lucide-react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { formatMoney } from "@/lib/format";
-import { adjustStock, restockItem, deleteMenuItem } from "@/app/actions/menu";
+import { adjustStock, restockItem, setMenuItemActive } from "@/app/actions/menu";
 import { Button } from "@/components/ui/button";
 import { AddItemModal } from "@/components/menu/AddItemModal";
 import { EditItemModal } from "@/components/menu/EditItemModal";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import type { MenuCategory, MenuItem } from "@/lib/types/database";
@@ -29,17 +29,22 @@ export function MenuPage({
   const [activeCat, setActiveCat] = useState<string>("all");
   const [addOpen, setAddOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<MenuItem | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<MenuItem | null>(null);
+  const [showDisabled, setShowDisabled] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  async function handleDelete() {
-    if (!deleteTarget) return {};
-    const result = await deleteMenuItem(deleteTarget.id);
-    if (!result.error) {
-      toast.success(t("toast_deleted"));
-      router.refresh();
-    }
-    return result;
+  // Restocking and enable/disable are open to any active admin who reached
+  // this page (the (app) layout already requires an active grant to render
+  // it at all) — matches game.set_stock / game.set_product_active. Only
+  // add/edit (name/price/category) stays superadmin-only, via isSuperadmin.
+  function handleToggleActive(item: MenuItem) {
+    startTransition(async () => {
+      const result = await setMenuItemActive(item.id, !item.is_active);
+      if (result.error) toast.error(result.error);
+      else {
+        toast.success(item.is_active ? t("toast_disabled") : t("toast_enabled"));
+        router.refresh();
+      }
+    });
   }
 
   const categoryName = (id: string) => {
@@ -47,7 +52,8 @@ export function MenuPage({
     return c ? (lang === "en" ? c.name_en : c.name_my) : "";
   };
 
-  const visibleItems = activeCat === "all" ? items : items.filter((i) => i.category_id === activeCat);
+  const catFiltered = activeCat === "all" ? items : items.filter((i) => i.category_id === activeCat);
+  const visibleItems = showDisabled ? catFiltered : catFiltered.filter((i) => i.is_active);
 
   function handleAdjust(itemId: string, delta: number) {
     startTransition(async () => {
@@ -94,8 +100,25 @@ export function MenuPage({
             </button>
           ))}
         </div>
-        {/* Catalogue work is superadmin-only in all three businesses now, so
-            the control goes with the permission rather than failing on click. */}
+        <label className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={showDisabled}
+            onChange={(e) => setShowDisabled(e.target.checked)}
+            className="w-3.5 h-3.5 accent-primary cursor-pointer"
+          />
+          {t("show_disabled")}
+        </label>
+        <Link
+          href="/menu/stock-history"
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[9px] border border-border bg-card text-[13px] font-semibold text-foreground"
+        >
+          <History size={15} />
+          {t("stock_history")}
+        </Link>
+        {/* Creating/renaming/repricing an item is catalogue work, superadmin
+            only in all three businesses — the control goes with the
+            permission rather than failing on click. */}
         {isSuperadmin && (
           <Button onClick={() => setAddOpen(true)} className="h-auto py-2.5 px-4">
             <Plus size={18} />
@@ -119,7 +142,10 @@ export function MenuPage({
           return (
             <div
               key={item.id}
-              className="bg-card border border-border rounded-[14px] p-3.5 px-4 flex items-center gap-3.5 flex-wrap"
+              className={cn(
+                "bg-card border border-border rounded-[14px] p-3.5 px-4 flex items-center gap-3.5 flex-wrap",
+                !item.is_active && "opacity-50"
+              )}
             >
               <div className="flex-1 basis-40 min-w-0">
                 <div className="text-[15px] font-semibold">{lang === "en" ? item.name_en : item.name_my}</div>
@@ -145,36 +171,31 @@ export function MenuPage({
                 </div>
               </div>
               <div className="flex gap-1.5 flex-none">
-                {/* Hand-editing stock is catalogue work: superadmin only, to
-                    match futsal reward stock and game.set_stock. A plain admin
-                    still sees the count, and still moves it the normal way --
-                    by taking an order, which goes through add_order_item. */}
-                {isSuperadmin && (
-                  <>
-                    <button
-                      onClick={() => handleAdjust(item.id, -1)}
-                      disabled={pending || item.stock_qty <= 0}
-                      className="w-[34px] h-[34px] rounded-[9px] border border-border bg-card inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
-                    >
-                      <Minus size={16} />
-                    </button>
-                    <button
-                      onClick={() => handleAdjust(item.id, 1)}
-                      disabled={pending}
-                      className="w-[34px] h-[34px] rounded-[9px] border border-border bg-card inline-flex items-center justify-center cursor-pointer"
-                    >
-                      <Plus size={16} />
-                    </button>
-                    <button
-                      onClick={() => handleRestock(item.id)}
-                      disabled={pending}
-                      className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-[9px] border border-secondary bg-secondary text-primary text-[13px] font-semibold cursor-pointer"
-                    >
-                      <RefreshCw size={14} className={pending ? "animate-spin" : undefined} />
-                      {t("restock")}
-                    </button>
-                  </>
-                )}
+                {/* Restocking is counter work, open to any active admin who
+                    reached this page — matches game.set_stock. Catalogue
+                    edits (name/price/category) stay superadmin-only below. */}
+                <button
+                  onClick={() => handleAdjust(item.id, -1)}
+                  disabled={pending || item.stock_qty <= 0}
+                  className="w-[34px] h-[34px] rounded-[9px] border border-border bg-card inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+                >
+                  <Minus size={16} />
+                </button>
+                <button
+                  onClick={() => handleAdjust(item.id, 1)}
+                  disabled={pending}
+                  className="w-[34px] h-[34px] rounded-[9px] border border-border bg-card inline-flex items-center justify-center cursor-pointer"
+                >
+                  <Plus size={16} />
+                </button>
+                <button
+                  onClick={() => handleRestock(item.id)}
+                  disabled={pending}
+                  className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-[9px] border border-secondary bg-secondary text-primary text-[13px] font-semibold cursor-pointer"
+                >
+                  <RefreshCw size={14} className={pending ? "animate-spin" : undefined} />
+                  {t("restock")}
+                </button>
                 {isSuperadmin && (
                   <button
                     onClick={() => setEditTarget(item)}
@@ -183,14 +204,17 @@ export function MenuPage({
                     <Pencil size={15} />
                   </button>
                 )}
-                {isSuperadmin && (
-                  <button
-                    onClick={() => setDeleteTarget(item)}
-                    className="w-[34px] h-[34px] rounded-[9px] border border-destructive/30 bg-[var(--color-danger-soft)] text-destructive inline-flex items-center justify-center cursor-pointer"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                )}
+                {/* Enable/disable is also open to any active admin — matches
+                    game.set_product_active. Always paired (this same button
+                    flips both ways), so disabling never makes an item
+                    unrecoverable from the UI. */}
+                <button
+                  onClick={() => handleToggleActive(item)}
+                  disabled={pending}
+                  className="inline-flex items-center h-[34px] px-3 rounded-[9px] border border-border bg-card text-[13px] font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {item.is_active ? t("disable_item") : t("enable_item")}
+                </button>
               </div>
             </div>
           );
@@ -209,16 +233,6 @@ export function MenuPage({
           onOpenChange={(open) => !open && setEditTarget(null)}
           categories={categories}
           item={editTarget}
-        />
-      )}
-      {deleteTarget && (
-        <ConfirmDialog
-          open={!!deleteTarget}
-          onOpenChange={(open) => !open && setDeleteTarget(null)}
-          title={t("delete_item_title")}
-          description={t("delete_item_desc").replace("{name}", lang === "en" ? deleteTarget.name_en : deleteTarget.name_my)}
-          confirmLabel={t("delete")}
-          onConfirm={handleDelete}
         />
       )}
     </div>

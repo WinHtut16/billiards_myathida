@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Pencil } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -13,8 +13,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { formatMoney } from "@/lib/format";
-import { voidClosedSessionTime } from "@/app/actions/sessions";
-import type { OrderItem, PaymentMethod, Session } from "@/lib/types/database";
+import { previewCorrection } from "@/lib/billing/computeBill";
+import { voidClosedSessionTime, correctSession } from "@/app/actions/sessions";
+import type { AppSettings, OrderItem, PaymentMethod, Session } from "@/lib/types/database";
 import type { DictKey } from "@/lib/i18n/dictionary";
 
 type ClosedSession = Session & { order_items: OrderItem[] };
@@ -50,8 +51,11 @@ export function SessionDetailModal({
   openedByName,
   closedByName,
   voidedByName,
+  correctedByName,
+  settings,
   isSuperadmin,
   onVoided,
+  onCorrected,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -60,13 +64,19 @@ export function SessionDetailModal({
   openedByName: string;
   closedByName: string;
   voidedByName?: string;
+  correctedByName?: string;
+  settings: AppSettings;
   isSuperadmin?: boolean;
   onVoided?: (session: Session) => void;
+  onCorrected?: (session: Session) => void;
 }) {
   const { t, lang } = useLang();
   const [showVoidForm, setShowVoidForm] = useState(false);
   const [voidReason, setVoidReason] = useState("");
   const [voidFood, setVoidFood] = useState(false);
+  const [showCorrectForm, setShowCorrectForm] = useState(false);
+  const [correctMinutes, setCorrectMinutes] = useState(() => String(session.actual_minutes ?? session.billed_minutes ?? ""));
+  const [correctReason, setCorrectReason] = useState("");
   const [pending, startTransition] = useTransition();
 
   function submitVoid() {
@@ -83,6 +93,34 @@ export function SessionDetailModal({
       toast.success(t("toast_saved"));
       setShowVoidForm(false);
       if (result.session) onVoided?.(result.session);
+    });
+  }
+
+  const parsedMinutes = Number(correctMinutes);
+  const minutesValid = Number.isFinite(parsedMinutes) && parsedMinutes > 0;
+  const preview = minutesValid
+    ? previewCorrection(parsedMinutes, settings, session.rate_per_hour ?? settings.hourly_rate, session.food_total)
+    : null;
+
+  function submitCorrect() {
+    if (!minutesValid) {
+      toast.error(t("correct_minutes_invalid"));
+      return;
+    }
+    if (correctReason.trim().length === 0) {
+      toast.error(t("correct_reason_required"));
+      return;
+    }
+    startTransition(async () => {
+      const result = await correctSession(session.id, parsedMinutes, correctReason.trim());
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(t("toast_corrected"));
+      setShowCorrectForm(false);
+      setCorrectReason("");
+      if (result.session) onCorrected?.(result.session);
     });
   }
 
@@ -106,6 +144,26 @@ export function SessionDetailModal({
             <div className="text-foreground">{session.void_reason}</div>
             <div className="text-muted-foreground mt-1">
               {t("void_by")}: {voidedByName ?? "—"} · {fmtDateTime(session.voided_at)}
+            </div>
+          </div>
+        )}
+
+        {!session.void_reason && session.correction_reason && (
+          <div className="rounded-xl border border-secondary bg-secondary/40 p-3 px-3.5 text-[12.5px]">
+            <div className="flex items-center gap-1.5 font-semibold text-primary mb-1">
+              <Pencil size={14} className="flex-none" />
+              {t("corrected_badge")}
+            </div>
+            <div className="text-foreground">{session.correction_reason}</div>
+            {session.original_billed_minutes != null && session.original_total != null && (
+              <div className="text-muted-foreground mt-1">
+                {t("correct_was")}: {session.original_billed_minutes} {t("min_short")} ·{" "}
+                {formatMoney(session.original_total, lang)} → {t("correct_now")}: {session.billed_minutes}{" "}
+                {t("min_short")} · {formatMoney(session.total ?? 0, lang)}
+              </div>
+            )}
+            <div className="text-muted-foreground mt-1">
+              {t("corrected_by")}: {correctedByName ?? "—"} · {fmtDateTime(session.corrected_at ?? null)}
             </div>
           </div>
         )}
@@ -186,6 +244,54 @@ export function SessionDetailModal({
             <span className="font-mono">{session.id.slice(0, 8)}</span>
           </div>
         </div>
+
+        {!session.void_reason && (
+          <div className="border-t border-border pt-3">
+            {showCorrectForm ? (
+              <div className="flex flex-col gap-2">
+                <label className="text-[12px] font-semibold text-foreground">{t("correct_minutes_label")}</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={correctMinutes}
+                  onChange={(e) => setCorrectMinutes(e.target.value)}
+                  placeholder={t("correct_minutes_ph")}
+                  className="w-full rounded-lg border border-border bg-card p-2.5 text-[13px] outline-none font-mono"
+                />
+                <textarea
+                  value={correctReason}
+                  onChange={(e) => setCorrectReason(e.target.value)}
+                  placeholder={t("correct_reason_ph")}
+                  rows={2}
+                  className="w-full rounded-lg border border-border bg-card p-2.5 text-[13px] outline-none resize-none"
+                />
+                {preview && (
+                  <div className="text-[12px] text-muted-foreground">
+                    {t("correct_was")}: {session.billed_minutes} {t("min_short")} · {formatMoney(session.total ?? 0, lang)}
+                    {" → "}
+                    {t("correct_now")}: {preview.billed_minutes} {t("min_short")} · {formatMoney(preview.total, lang)}
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <Button loading={pending} onClick={submitCorrect} className="flex-1 h-auto py-2.5">
+                    {t("correct_confirm")}
+                  </Button>
+                  <Button variant="ghost" disabled={pending} onClick={() => setShowCorrectForm(false)} className="h-auto py-2.5">
+                    {t("cancel")}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowCorrectForm(true)}
+                className="text-[12.5px] font-semibold text-primary cursor-pointer bg-transparent border-none"
+              >
+                {t("correct_action")}
+              </button>
+            )}
+          </div>
+        )}
 
         {isSuperadmin && !session.void_reason && (
           <div className="border-t border-border pt-3">

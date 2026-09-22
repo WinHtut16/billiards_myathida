@@ -2,6 +2,7 @@ import { SessionHistoryPage } from "@/components/reports/SessionHistoryPage";
 import { getClosedSessions } from "@/lib/data/sessions";
 import { getAllTables } from "@/lib/data/tables";
 import { getAdminNameMap } from "@/lib/data/admins";
+import { getSettings } from "@/lib/data/settings";
 import { isSuperadmin } from "@/lib/auth/guards";
 import { resolveRangeBounds, type Range } from "@/lib/reports/range";
 
@@ -17,10 +18,11 @@ export default async function ReportsHistory({
   const year = rawYear ? Number(rawYear) : undefined;
   const { from, to } = resolveRangeBounds(range, month, year);
 
-  const [sessions, tables, adminNames, superadmin] = await Promise.all([
+  const [sessions, tables, adminNames, settings, superadmin] = await Promise.all([
     getClosedSessions({ from, to }),
     getAllTables(),
     getAdminNameMap(),
+    getSettings(),
     isSuperadmin(),
   ]);
 
@@ -32,6 +34,7 @@ export default async function ReportsHistory({
       sessions={sessions}
       tables={tables}
       adminNames={adminNames}
+      settings={settings}
       isSuperadmin={superadmin}
     />
   );
