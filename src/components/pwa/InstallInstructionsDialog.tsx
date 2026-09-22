@@ -1,6 +1,6 @@
 "use client";
 
-import { Share, MoreVertical } from "lucide-react";
+import { Share, MoreVertical, MonitorDown } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -21,17 +21,23 @@ export function InstallInstructionsDialog({
   platform: InstallPlatform;
 }) {
   const { t } = useLang();
-  const isIos = platform === "ios";
+
+  const [title, steps, Icon] =
+    platform === "ios"
+      ? [t("pwa_ios_title"), t("pwa_ios_steps"), Share]
+      : platform === "macos"
+        ? [t("pwa_mac_title"), t("pwa_mac_steps"), MoreVertical]
+        : [t("pwa_other_title"), t("pwa_other_steps"), MonitorDown];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[380px]">
         <DialogHeader>
-          <DialogTitle>{isIos ? t("pwa_ios_title") : t("pwa_mac_title")}</DialogTitle>
-          <DialogDescription>{isIos ? t("pwa_ios_steps") : t("pwa_mac_steps")}</DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{steps}</DialogDescription>
         </DialogHeader>
         <div className="flex items-center justify-center gap-2 py-4 text-muted-foreground">
-          {isIos ? <Share size={28} /> : <MoreVertical size={28} />}
+          <Icon size={28} />
         </div>
       </DialogContent>
     </Dialog>

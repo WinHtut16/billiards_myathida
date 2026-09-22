@@ -8,15 +8,19 @@ import { InstallInstructionsDialog } from "@/components/pwa/InstallInstructionsD
 import { Button } from "@/components/ui/button";
 
 /** Permanent "Install app" entry on the Account page — findable even after
- * the InstallBanner has been dismissed. */
+ * the InstallBanner has been dismissed. Always renders a button when not
+ * yet installed: `beforeinstallprompt` only sometimes fires by the time this
+ * mounts (browser heuristics, timing, a prior dismissal this session), so
+ * gating visibility on `canPrompt` — as an earlier version of this
+ * component did for non-iOS/macOS platforms — made the row silently vanish
+ * on Windows/Android whenever that event hadn't landed yet. The fallback
+ * "How to Install" always has somewhere to send the user, via
+ * InstallInstructionsDialog's platform-specific (including generic
+ * Chrome/Edge) instructions. */
 export function InstallAppRow() {
   const { t } = useLang();
   const { platform, isStandalone, canPrompt, promptInstall } = useInstallPrompt();
   const [showInstructions, setShowInstructions] = useState(false);
-
-  const instructionsOnly = !canPrompt && (platform === "ios" || platform === "macos");
-  const eligible = canPrompt || instructionsOnly;
-  if (!eligible && !isStandalone) return null;
 
   async function handleAction() {
     if (canPrompt) {
