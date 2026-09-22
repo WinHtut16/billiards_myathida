@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
+import { InstallAppRow } from "@/components/pwa/InstallAppRow";
 import type { Admin } from "@/lib/types/database";
 
 interface FormState {
@@ -108,6 +109,8 @@ export function AccountPage({ admin }: { admin: Admin }) {
           {t("save_password")}
         </Button>
       </form>
+
+      <InstallAppRow />
     </div>
   );
 }

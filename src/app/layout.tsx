@@ -5,6 +5,7 @@ import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
 import type { Lang } from "@/lib/i18n/dictionary";
 import { Toaster } from "@/components/ui/sonner";
+import { SWRegister } from "@/components/pwa/SWRegister";
 
 // Var names match the shared admin-suite convention (design/tokens.css,
 // same as PointSystem_AkoATP and MyaThida_Game) so font-sans/font-mono
@@ -31,9 +32,15 @@ const notoMyanmar = Noto_Sans_Myanmar({
 export const metadata: Metadata = {
   title: "MyaThida Billiard & Snooker Club — Admin POS",
   description: "Table sessions, orders and reports for MyaThida Billiard & Snooker Club.",
+  // Links the hub's (PointSystem_AkoATP) manifest — this zone has none of its
+  // own. Origin-absolute, not basePath-relative: Next passes `manifest`
+  // through verbatim with no basePath resolution, so this must stay
+  // "/pwa/manifest.webmanifest", never a path under /admin/billiards. See
+  // "Admin Installable PWA" in the hub's CLAUDE.md.
+  manifest: "/pwa/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "MyaThida",
+    title: "MyaThida Admin",
     statusBarStyle: "default",
   },
 };
@@ -62,6 +69,7 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <LanguageProvider initialLang={initialLang}>{children}</LanguageProvider>
         <Toaster position="bottom-center" />
+        <SWRegister />
       </body>
     </html>
   );
