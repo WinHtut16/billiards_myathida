@@ -1,9 +1,18 @@
+import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import type { Database } from "@/lib/types/database";
 
-export async function createClient() {
+// React request-scoped cache(): every data function and guard in this app
+// calls createClient(), and without memoizing this was 7-11 separate
+// supabase-js clients per request, each holding its own in-memory auth
+// session. On an expired access token, each one could independently fire its
+// own /auth/v1/token refresh -- multiple refreshes racing for what should be
+// one. A single shared client per request collapses that to (at most) one.
+// Safe to memoize: cookies() is itself request-scoped, so nothing here can
+// leak between requests.
+export const createClient = cache(async () => {
   const cookieStore = await cookies();
 
   return createServerClient<Database>(
@@ -33,7 +42,7 @@ export async function createClient() {
       },
     }
   );
-}
+});
 
 /** Server client with the service-role key. Server-only: bypasses RLS. */
 export function createServiceClient() {

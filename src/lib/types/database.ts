@@ -166,6 +166,16 @@ export type Database = {
         Args: { p_from?: string | null; p_to?: string | null };
         Returns: { revenue: number; time_revenue: number; food_revenue: number; session_count: number };
       };
+      // Perf, supabase/migrations/0007_me_rpc.sql — NOT YET APPLIED to
+      // production. Collapses (app)/layout.tsx's 3 parallel reads (admin row,
+      // settings, superadmin rank) into 1 round trip. Same OUT-param,
+      // single-composite-row shape as sessions_summary above. getMe()
+      // (src/lib/data/me.ts) falls back to the pre-existing 3-call path on
+      // PGRST202 until the migration is confirmed applied.
+      me: {
+        Args: Record<string, never>;
+        Returns: { full_name: string; is_active: boolean; is_superadmin: boolean; business_name: string } | null;
+      };
     };
   };
 };

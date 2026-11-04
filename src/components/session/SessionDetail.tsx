@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2, Minus, Plus, Wallet } from "lucide-react";
@@ -16,6 +16,8 @@ import { STALE_SESSION_MINUTES } from "@/lib/session/stale";
 import type { AppSettings, MenuCategory, MenuItem, OrderItem, Session } from "@/lib/types/database";
 
 type ActiveSession = Session & { order_items: OrderItem[] };
+
+type OrderOptimisticAction = { type: "add" | "remove"; menuItemId: string };
 
 export function SessionDetail({
   session,
@@ -36,7 +38,12 @@ export function SessionDetail({
   const [activeCat, setActiveCat] = useState(categories[0]?.id ?? "");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  // Only startTransition is used — [pending] is intentionally discarded (same
+  // pattern as Dashboard.tsx's handleStart). Disabling is scoped to the
+  // tapped tile via pendingId below, not to the whole transition: a snack tap
+  // used to disable every tile and every +/- button in the grid for the full
+  // round trip, not just the one tapped.
+  const [, startTransition] = useTransition();
 
   useAutoRefresh();
 
@@ -45,9 +52,60 @@ export function SessionDetail({
     return () => clearInterval(id);
   }, []);
 
+  const itemsById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
+
+  // useOptimistic: order lines and stock move the instant a tile is tapped,
+  // reconciled against the server's real numbers once addOrderItem /
+  // removeOrderItem's revalidatePath brings fresh props in. If the action
+  // errors, no new base state ever arrives, so React reverts the optimistic
+  // overlay back to session.order_items / stockById on its own — no manual
+  // rollback needed.
+  const [optimisticOrderItems, applyOptimisticOrder] = useOptimistic<OrderItem[], OrderOptimisticAction>(
+    session.order_items,
+    (state, action) => {
+      const idx = state.findIndex((l) => l.menu_item_id === action.menuItemId);
+      if (action.type === "add") {
+        const menuItem = itemsById.get(action.menuItemId);
+        if (idx === -1) {
+          if (!menuItem) return state;
+          const newLine: OrderItem = {
+            id: `optimistic-${action.menuItemId}`,
+            session_id: session.id,
+            menu_item_id: action.menuItemId,
+            name_en: menuItem.name_en,
+            name_my: menuItem.name_my,
+            unit_price: menuItem.price,
+            qty: 1,
+            line_total: menuItem.price,
+            created_at: new Date().toISOString(),
+          };
+          return [...state, newLine];
+        }
+        const qty = state[idx].qty + 1;
+        return state.map((l, i) => (i === idx ? { ...l, qty, line_total: l.unit_price * qty } : l));
+      }
+      // remove
+      if (idx === -1) return state;
+      if (state[idx].qty <= 1) return state.filter((_, i) => i !== idx);
+      const qty = state[idx].qty - 1;
+      return state.map((l, i) => (i === idx ? { ...l, qty, line_total: l.unit_price * qty } : l));
+    }
+  );
+
+  const baseStockById = useMemo(() => new Map(items.map((i) => [i.id, i.stock_qty])), [items]);
+  const [stockById, applyOptimisticStock] = useOptimistic<Map<string, number>, OrderOptimisticAction>(
+    baseStockById,
+    (state, action) => {
+      const next = new Map(state);
+      const delta = action.type === "add" ? -1 : 1;
+      next.set(action.menuItemId, Math.max(0, (state.get(action.menuItemId) ?? 0) + delta));
+      return next;
+    }
+  );
+
   const bill = useMemo(
-    () => computeBill(session.started_at, now, session.order_items, settings),
-    [session, now, settings]
+    () => computeBill(session.started_at, now, optimisticOrderItems, settings),
+    [session, now, optimisticOrderItems, settings]
   );
 
   // Inside the free buffer when elapsed has run past the currently-billed
@@ -56,7 +114,6 @@ export function SessionDetail({
   const inGrace = elapsedMin > bill.billed_minutes;
   const isStale = elapsedMin >= STALE_SESSION_MINUTES;
 
-  const stockById = useMemo(() => new Map(items.map((i) => [i.id, i.stock_qty])), [items]);
   const pickItems = items.filter((i) => i.is_active && i.category_id === activeCat);
 
   // Fixed render order for the order lines: insertion time, id as tiebreaker.
@@ -65,10 +122,10 @@ export function SessionDetail({
   // guarantees a line never moves once it's on the ticket.
   const orderLines = useMemo(
     () =>
-      [...session.order_items].sort(
+      [...optimisticOrderItems].sort(
         (a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)
       ),
-    [session.order_items]
+    [optimisticOrderItems]
   );
 
   function nameOf(item: { name_en: string; name_my: string }) {
@@ -78,6 +135,8 @@ export function SessionDetail({
   function handleAdd(menuItemId: string) {
     setPendingId(menuItemId);
     startTransition(async () => {
+      applyOptimisticOrder({ type: "add", menuItemId });
+      applyOptimisticStock({ type: "add", menuItemId });
       try {
         const result = await addOrderItem(session.id, menuItemId);
         if (result.error) toast.error(result.error);
@@ -90,6 +149,8 @@ export function SessionDetail({
   function handleRemove(menuItemId: string) {
     setPendingId(menuItemId);
     startTransition(async () => {
+      applyOptimisticOrder({ type: "remove", menuItemId });
+      applyOptimisticStock({ type: "remove", menuItemId });
       try {
         const result = await removeOrderItem(session.id, menuItemId);
         if (result.error) toast.error(result.error);
@@ -167,7 +228,7 @@ export function SessionDetail({
                 return (
                   <button
                     key={item.id}
-                    disabled={out || pending}
+                    disabled={out}
                     onClick={() => handleAdd(item.id)}
                     className={cn(
                       "text-left border rounded-xl p-3 transition-transform",
@@ -218,7 +279,6 @@ export function SessionDetail({
                   <div className={cn("flex items-center gap-1.5 flex-none", busy && "opacity-60")}>
                     <button
                       onClick={() => handleRemove(line.menu_item_id)}
-                      disabled={pending}
                       className="w-7 h-7 rounded-lg border border-border bg-card inline-flex items-center justify-center cursor-pointer transition-transform active:scale-90"
                     >
                       {busy ? <Loader2 size={14} className="animate-spin" /> : <Minus size={14} />}
@@ -226,7 +286,7 @@ export function SessionDetail({
                     <span className="w-5.5 text-center font-bold font-mono">{line.qty}</span>
                     <button
                       onClick={() => handleAdd(line.menu_item_id)}
-                      disabled={pending || (stockById.get(line.menu_item_id) ?? 0) <= 0}
+                      disabled={(stockById.get(line.menu_item_id) ?? 0) <= 0}
                       className="w-7 h-7 rounded-lg border border-secondary bg-secondary text-primary inline-flex items-center justify-center cursor-pointer transition-transform active:scale-90 disabled:opacity-50"
                     >
                       {busy ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}

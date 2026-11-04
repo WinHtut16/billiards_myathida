@@ -13,10 +13,12 @@ export interface GuardResult {
  */
 export async function requireSuperadmin(): Promise<GuardResult> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Not signed in." };
+  // getClaims() verifies the JWT locally (no GoTrue round trip) when the
+  // project has asymmetric signing keys enabled, unlike getUser(). The RPC
+  // below is the actual authorization check either way — this only supplies
+  // userId for the caller.
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  if (claimsError || !claimsData) return { error: "Not signed in." };
 
   // Rank is per business now: billiards.is_superadmin() reads the shared
   // app_access grants, so a global superadmin and a billiards-only superadmin
@@ -26,7 +28,7 @@ export async function requireSuperadmin(): Promise<GuardResult> {
   const { data: isSuper, error } = await supabase.rpc("is_superadmin");
   if (error || isSuper !== true) return { error: "Only superadmins can do this." };
 
-  return { userId: user.id };
+  return { userId: claimsData.claims.sub };
 }
 
 /**
@@ -37,15 +39,13 @@ export async function requireSuperadmin(): Promise<GuardResult> {
  */
 export async function requireActiveAdmin(): Promise<GuardResult> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Not signed in." };
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  if (claimsError || !claimsData) return { error: "Not signed in." };
 
   const { data: isActive, error } = await supabase.rpc("is_active_admin");
   if (error || isActive !== true) return { error: "Only active staff can do this." };
 
-  return { userId: user.id };
+  return { userId: claimsData.claims.sub };
 }
 
 /**

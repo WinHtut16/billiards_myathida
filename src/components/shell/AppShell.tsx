@@ -87,7 +87,11 @@ export function AppShell({
             const Icon = item.icon;
             return (
               <Link
-                prefetch={false}
+                // Dashboard is the one route staff bounce off constantly
+                // (every session screen back-chevron lands here, and it's
+                // the landing page), so it's worth the extra bandwidth to
+                // keep it prefetched. Every other destination stays cold.
+                prefetch={item.href === "/dashboard"}
                 key={item.href}
                 href={item.href}
                 className={cn(
@@ -159,7 +163,9 @@ export function AppShell({
         <header className="h-[var(--topbar-h)] flex-none flex items-center gap-3 px-4 border-b border-border bg-card sticky top-0 z-[var(--z-sticky)]">
           {isSessionRoute && (
             <Link
-              prefetch={false}
+              // The one nav a staff member takes every single checkout: back
+              // out of the session screen to the dashboard. Keep it warm.
+              prefetch={true}
               href="/dashboard"
               className="bg-background border border-border rounded-[10px] w-[38px] h-[38px] inline-flex items-center justify-center flex-none"
             >
@@ -201,7 +207,7 @@ export function AppShell({
           const Icon = item.icon;
           return (
             <Link
-              prefetch={false}
+              prefetch={item.href === "/dashboard"}
               key={item.href}
               href={item.href}
               className={cn(

@@ -12,15 +12,17 @@ export interface ActionResult {
 
 export async function startSession(tableId: string): Promise<ActionResult & { sessionId?: string }> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Not signed in." };
+  // getClaims() verifies the JWT locally (no GoTrue round trip) when the
+  // project has asymmetric signing keys enabled, unlike getUser(). We only
+  // need the id for opened_by -- RLS (sessions_insert ... with check
+  // is_active_admin()) is the real authorization check, not this.
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  if (claimsError || !claimsData) return { error: "Not signed in." };
 
   const { data, error } = await supabase
     .from("sessions")
-    .insert({ table_id: tableId, opened_by: user.id })
-    .select("id")
+    .insert({ table_id: tableId, opened_by: claimsData.claims.sub })
+    .select("*")
     .single();
 
   if (error) {
@@ -28,7 +30,10 @@ export async function startSession(tableId: string): Promise<ActionResult & { se
     return { error: "This table already has an active session." };
   }
 
-  revalidatePath("/dashboard");
+  // No revalidatePath here on purpose: the caller immediately router.push()s
+  // to the new session screen (see Dashboard.tsx handleStart), so re-rendering
+  // the dashboard here would just be discarded work paid for on every click.
+  // useAutoRefresh() picks up the dashboard's new state when the user returns.
   return { sessionId: data.id };
 }
 
