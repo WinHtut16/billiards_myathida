@@ -1,3 +1,5 @@
+import { hourlyCurve, priceFor, type PricingPoint, type SoldPricing } from "./pricing";
+
 export interface BillingSettings {
   hourly_rate: number;
   min_minutes: number;
@@ -22,24 +24,12 @@ export interface Bill {
 }
 
 /**
- * Mirrors the `checkout_session` SQL function exactly — used for the live
- * running-estimate on the dashboard/session screens. The database function
- * is the source of truth for the actual charged amount at checkout.
- *
- * Grace: time only rolls into the next block once elapsed passes
- * `boundary + grace_minutes`, so a customer who stops around the minimum but
- * checks out a minute or two later isn't billed a whole extra block.
- */
-/**
- * The one billing rule, shared by computeBill and previewCorrection.
- * Mirrors billiards.bill_minutes (billiards-correct-session-migration.sql)
- * and, before it existed, the inlined arithmetic in checkout_session.
+ * The one billing rule. Mirrors billiards.bill_minutes:
+ *   billed = max(min, ceil(max(0, elapsed - grace) / increment) * increment)
  */
 export function billMinutes(elapsedMinutes: number, settings: BillingSettings): number {
-  // Defensive: a stored/blank 0 would divide-by-zero into Infinity here. The
-  // DB CHECK constraint (0005_hardening.sql) and updateSettings validation
-  // should prevent this from ever being saved, but this keeps the live
-  // estimate sane even against pre-migration or stale settings data.
+  // A stored 0 would divide into Infinity; the DB CHECK prevents it, this
+  // keeps the live estimate sane anyway.
   const incrementMinutes = Math.max(1, settings.increment_minutes || 1);
   const minMinutes = Math.max(0, settings.min_minutes || 0);
 
@@ -49,31 +39,34 @@ export function billMinutes(elapsedMinutes: number, settings: BillingSettings): 
   );
 }
 
-export function chargeFor(minutes: number, hourlyRate: number): number {
-  return Math.round((hourlyRate * minutes) / 60);
-}
-
+/**
+ * The running estimate on the dashboard and session screens. Mirrors
+ * billiards.checkout_session: billed minutes from the live block rule, price
+ * from `points` — the session's frozen rate card (sold_pricing.points). With
+ * no points, falls back to a straight line through settings.hourly_rate.
+ */
 export function computeBill(
   startedAt: Date | string | number,
   endedAt: Date | string | number,
   order: OrderLine[],
-  settings: BillingSettings
+  settings: BillingSettings,
+  points?: PricingPoint[] | null
 ): Bill {
   const start = new Date(startedAt).getTime();
   const end = new Date(endedAt).getTime();
   const elapsedMinutes = Math.max(0, (end - start) / 60000);
+  const curve = points && points.length > 0 ? points : hourlyCurve(settings.hourly_rate);
 
   const minMinutes = Math.max(0, settings.min_minutes || 0);
   const incrementMinutes = Math.max(1, settings.increment_minutes || 1);
 
   const billed_minutes = billMinutes(elapsedMinutes, settings);
-  const time_charge = chargeFor(billed_minutes, settings.hourly_rate);
+  const time_charge = priceFor(billed_minutes, curve);
 
-  // Waiving drops exactly one block, never below the minimum (mirrors the SQL
-  // `greatest(min, billed - increment)` clamp).
+  // Waiving drops exactly one block, never below the minimum.
   const waivedTo = Math.max(minMinutes, billed_minutes - incrementMinutes);
   const waivable_minutes = billed_minutes - waivedTo;
-  const waive_amount = time_charge - chargeFor(waivedTo, settings.hourly_rate);
+  const waive_amount = time_charge - priceFor(waivedTo, curve);
 
   const food_total = order.reduce((sum, l) => sum + l.unit_price * l.qty, 0);
 
@@ -87,6 +80,18 @@ export function computeBill(
   };
 }
 
+/** Price for a session typed in afterwards. Mirrors billiards.record_session. */
+export function previewRecorded(
+  minutes: number,
+  settings: BillingSettings,
+  points: PricingPoint[],
+  foodTotal: number
+): CorrectionPreview {
+  const billed_minutes = billMinutes(minutes, settings);
+  const time_charge = priceFor(billed_minutes, points.length > 0 ? points : hourlyCurve(settings.hourly_rate));
+  return { billed_minutes, time_charge, total: time_charge + foodTotal };
+}
+
 export interface CorrectionPreview {
   billed_minutes: number;
   time_charge: number;
@@ -94,19 +99,22 @@ export interface CorrectionPreview {
 }
 
 /**
- * Live preview for the "correct a closed session" form — mirrors
- * billiards.correct_session exactly: blocks/grace/min come from the current
- * settings (how the hall rounds today), but the rate is the session's own
- * snapshot (soldAtRatePerHour), not the live settings rate — a price change
- * since the customer paid must not move a bill they already agreed to.
+ * Preview for "Fix the time" on a closed session. Mirrors
+ * billiards.correct_session: replays the session's OWN frozen prices and
+ * block rule, never today's — a price change since the customer paid must
+ * not move a bill they already agreed to.
  */
 export function previewCorrection(
   minutes: number,
-  settings: BillingSettings,
-  soldAtRatePerHour: number,
+  sold: SoldPricing,
   foodTotal: number
 ): CorrectionPreview {
-  const billed_minutes = billMinutes(minutes, settings);
-  const time_charge = chargeFor(billed_minutes, soldAtRatePerHour);
+  const billed_minutes = billMinutes(minutes, {
+    hourly_rate: 0,
+    min_minutes: sold.minMinutes,
+    increment_minutes: sold.incrementMinutes,
+    grace_minutes: sold.graceMinutes,
+  });
+  const time_charge = priceFor(billed_minutes, sold.points);
   return { billed_minutes, time_charge, total: time_charge + foodTotal };
 }

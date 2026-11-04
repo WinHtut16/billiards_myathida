@@ -3,7 +3,8 @@
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Check, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { Plus, Check, Loader2, ArrowRight } from "lucide-react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { updateSettings, addTable, renameTable, toggleTableActive } from "@/app/actions/settings";
 import { Button } from "@/components/ui/button";
@@ -86,36 +87,18 @@ export function SettingsPage({ settings, tables }: { settings: AppSettings; tabl
           <Input id="currency" value={settings.currency} disabled className="bg-muted text-muted-foreground" />
         </div>
 
-        <div className="bg-card border border-border rounded-[14px] p-5 mt-4">
-          <div className="text-[15px] font-bold mb-1">{t("set_pricing")}</div>
-          <div className="text-[12.5px] text-muted-foreground mb-4">{t("set_rate_hint")}</div>
-          <div className="grid gap-3.5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
-            <div>
-              <Label htmlFor="hourly_rate" className="mb-1.5 text-[13px] font-semibold text-foreground">
-                {t("set_rate")}
-              </Label>
-              <Input id="hourly_rate" name="hourly_rate" type="number" min={0} defaultValue={settings.hourly_rate} className="font-mono" />
-            </div>
-            <div>
-              <Label htmlFor="min_minutes" className="mb-1.5 text-[13px] font-semibold text-foreground">
-                {t("set_min")}
-              </Label>
-              <Input id="min_minutes" name="min_minutes" type="number" min={0} defaultValue={settings.min_minutes} className="font-mono" />
-            </div>
-            <div>
-              <Label htmlFor="increment_minutes" className="mb-1.5 text-[13px] font-semibold text-foreground">
-                {t("set_inc")}
-              </Label>
-              <Input id="increment_minutes" name="increment_minutes" type="number" min={0} defaultValue={settings.increment_minutes} className="font-mono" />
-            </div>
-            <div>
-              <Label htmlFor="grace_minutes" className="mb-1.5 text-[13px] font-semibold text-foreground">
-                {t("set_grace")}
-              </Label>
-              <Input id="grace_minutes" name="grace_minutes" type="number" min={0} defaultValue={settings.grace_minutes} className="font-mono" />
-            </div>
+        <div className="bg-card border border-border rounded-[14px] p-5 mt-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[15px] font-bold mb-1">{t("set_pricing")}</div>
+            <div className="text-[12.5px] text-muted-foreground">{t("set_rate_hint")}</div>
           </div>
-          <div className="text-[12.5px] text-muted-foreground mt-3">{t("set_grace_hint")}</div>
+          <Link
+            href="/pricing"
+            className="flex-none inline-flex items-center gap-1.5 bg-secondary border border-secondary text-primary rounded-[10px] px-3.5 py-2.5 text-[13px] font-semibold"
+          >
+            {t("pricing_open")}
+            <ArrowRight size={15} />
+          </Link>
         </div>
 
         {state.error && <div className="text-sm text-destructive mt-2">{state.error}</div>}

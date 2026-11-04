@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Coffee, BarChart3, Users, Settings, LogOut, ChevronLeft, Database, Grid2x2, ScrollText, MoreHorizontal, User } from "lucide-react";
+import { LayoutGrid, Coffee, BarChart3, Users, Settings, LogOut, ChevronLeft, Database, Grid2x2, ScrollText, MoreHorizontal, User, Tag } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { LangToggleButton } from "@/components/shell/LangToggleButton";
@@ -25,6 +25,7 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 const SUPERADMIN_NAV_ITEMS: NavItem[] = [
+  { href: "/pricing", labelKey: "nav_pricing", icon: Tag },
   { href: "/admins", labelKey: "nav_admins", icon: Users },
   { href: "/settings", labelKey: "nav_settings", icon: Settings },
   { href: "/export", labelKey: "nav_export", icon: Database },

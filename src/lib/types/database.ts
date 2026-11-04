@@ -19,11 +19,22 @@ export type Admin = {
   created_at: string;
 };
 
+export type TableState = "free" | "reserved" | "occupied";
+
 export type PoolTable = {
   id: string;
   name: string;
   display_order: number;
   is_active: boolean;
+  // Added by billiards-gaming-parity-migration.sql — optional until it runs.
+  state?: TableState;
+};
+
+/** One admin-set (duration, price) point on the rate card. */
+export type PricingTierRow = {
+  duration_minutes: number;
+  rate: number;
+  created_at: string;
 };
 
 export type AppSettings = {
@@ -85,6 +96,14 @@ export type Session = {
   correction_reason?: string | null;
   corrected_by?: string | null;
   corrected_at?: string | null;
+  // Added by billiards-gaming-parity-migration.sql.
+  label?: string | null;
+  sold_pricing?: unknown;
+  is_recorded?: boolean;
+  original_food_total?: number | null;
+  food_edit_reason?: string | null;
+  food_edited_by?: string | null;
+  food_edited_at?: string | null;
 };
 
 export type OrderItem = {
@@ -134,6 +153,7 @@ export type Database = {
       menu_items: { Row: MenuItem; Insert: Partial<MenuItem> & { category_id: string; name_en: string; name_my: string; price: number }; Update: Partial<MenuItem> } & NoRelationships;
       sessions: { Row: Session; Insert: Partial<Session> & { table_id: string; opened_by: string }; Update: Partial<Session> } & NoRelationships;
       order_items: { Row: OrderItem; Insert: Partial<OrderItem> & { session_id: string; menu_item_id: string; name_en: string; name_my: string; unit_price: number; qty: number }; Update: Partial<OrderItem> } & NoRelationships;
+      pricing_tiers: { Row: PricingTierRow; Insert: Partial<PricingTierRow> & { duration_minutes: number; rate: number }; Update: Partial<PricingTierRow> } & NoRelationships;
       stock_movements: { Row: StockMovement; Insert: Partial<StockMovement> & { menu_item_id: string; change: number; reason: StockReason }; Update: Partial<StockMovement> } & NoRelationships;
     };
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
@@ -147,6 +167,35 @@ export type Database = {
       adjust_stock: { Args: { p_menu_item_id: string; p_delta: number; p_reason?: "restock" | "adjustment" }; Returns: MenuItem };
       set_menu_item_active: { Args: { p_menu_item_id: string; p_active: boolean }; Returns: void };
       correct_session: { Args: { p_session_id: string; p_minutes: number; p_reason: string }; Returns: Session };
+      // billiards-gaming-parity-migration.sql
+      open_session: { Args: { p_table_id: string; p_label?: string | null }; Returns: string };
+      record_session: {
+        Args: { p_table_id: string; p_minutes: number; p_items?: { menuItemId: string; qty: number }[]; p_label?: string | null };
+        Returns: string;
+      };
+      cancel_active_session: { Args: { p_session_id: string; p_reason: string }; Returns: void };
+      edit_session_food: {
+        Args: {
+          p_session_id: string;
+          p_changes: (
+            | { kind: "add"; menu_item_id: string; qty: number }
+            | { kind: "remove"; order_item_id: string }
+            | { kind: "set_qty"; order_item_id: string; qty: number }
+          )[];
+          p_reason: string;
+        };
+        Returns: Session;
+      };
+      set_table_state: { Args: { p_table_id: string; p_state: TableState }; Returns: void };
+      replace_pricing_tiers: {
+        Args: {
+          p_points: { duration_minutes: number; rate: number }[];
+          p_min_minutes: number;
+          p_increment_minutes: number;
+          p_grace_minutes: number;
+        };
+        Returns: void;
+      };
       delete_closed_sessions: { Args: { p_to: string; p_from: string | null }; Returns: number };
       set_preferred_lang: { Args: { lang: Lang }; Returns: void };
       update_own_profile: { Args: { p_full_name: string; p_phone: string | null }; Returns: void };

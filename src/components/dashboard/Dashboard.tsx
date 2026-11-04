@@ -6,10 +6,12 @@ import { toast } from "sonner";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { useAutoRefresh } from "@/lib/hooks/useAutoRefresh";
 import { computeBill } from "@/lib/billing/computeBill";
+import { curveOf, mapSoldPricing, type PricingPoint } from "@/lib/billing/pricing";
 import { formatMoney } from "@/lib/format";
-import { startSession } from "@/app/actions/sessions";
-import { TableCard } from "@/components/dashboard/TableCard";
-import type { AppSettings, OrderItem, PoolTable, Session } from "@/lib/types/database";
+import { setTableState, startSession } from "@/app/actions/sessions";
+import { NEXT_STATE, TableCard } from "@/components/dashboard/TableCard";
+import { RecordSessionModal } from "@/components/dashboard/RecordSessionModal";
+import type { AppSettings, MenuItem, OrderItem, PoolTable, Session } from "@/lib/types/database";
 
 type ActiveSession = Session & { order_items: OrderItem[] };
 
@@ -17,11 +19,15 @@ export function Dashboard({
   tables,
   activeSessions,
   settings,
+  tiers,
+  items,
   todayRevenue,
 }: {
   tables: PoolTable[];
   activeSessions: ActiveSession[];
   settings: AppSettings;
+  tiers: PricingPoint[];
+  items: MenuItem[];
   todayRevenue: number;
 }) {
   const { t, lang } = useLang();
@@ -29,6 +35,8 @@ export function Dashboard({
   const [, startTransition] = useTransition();
   const [now, setNow] = useState(() => Date.now());
   const [startingId, setStartingId] = useState<string | null>(null);
+  const [stateBusyId, setStateBusyId] = useState<string | null>(null);
+  const [recordFor, setRecordFor] = useState<string | null>(null);
 
   useAutoRefresh();
 
@@ -40,6 +48,7 @@ export function Dashboard({
   const sessionByTable = new Map(activeSessions.map((s) => [s.table_id, s]));
   const activeCount = tables.filter((t) => sessionByTable.has(t.id)).length;
   const freeCount = tables.length - activeCount;
+  const liveCurve = curveOf(tiers);
 
   function handleStart(tableId: string) {
     setStartingId(tableId);
@@ -52,6 +61,18 @@ export function Dashboard({
       }
       toast.success(t("toast_started"));
       router.push(`/session/${result.sessionId}`);
+    });
+  }
+
+  // Server state: the action runs and the refreshed page shows what the
+  // database says, rather than flipping a local value and hoping.
+  function handleCycleState(table: PoolTable) {
+    setStateBusyId(table.id);
+    startTransition(async () => {
+      const result = await setTableState(table.id, NEXT_STATE[table.state ?? "free"]);
+      if (result.error) toast.error(result.error);
+      else router.refresh();
+      setStateBusyId(null);
     });
   }
 
@@ -76,7 +97,10 @@ export function Dashboard({
       <div className="grid gap-3.5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(258px, 1fr))" }}>
         {tables.map((table) => {
           const session = sessionByTable.get(table.id);
-          const bill = session ? computeBill(session.started_at, now, session.order_items, settings) : null;
+          // A running session is estimated off the prices frozen when it
+          // started, exactly as checkout will charge it.
+          const points = session ? mapSoldPricing(session.sold_pricing)?.points ?? liveCurve : liveCurve;
+          const bill = session ? computeBill(session.started_at, now, session.order_items, settings, points) : null;
           const orderCount = session?.order_items.reduce((sum, l) => sum + l.qty, 0) ?? 0;
 
           return (
@@ -90,10 +114,29 @@ export function Dashboard({
               onStart={() => handleStart(table.id)}
               starting={startingId === table.id}
               onOpen={() => router.push(`/session/${session!.id}`)}
+              onRecord={() => setRecordFor(table.id)}
+              onCycleState={() => handleCycleState(table)}
+              stateBusy={stateBusyId === table.id}
             />
           );
         })}
       </div>
+
+      {recordFor && (
+        <RecordSessionModal
+          key={recordFor}
+          open
+          onOpenChange={(open) => {
+            if (!open) setRecordFor(null);
+          }}
+          tableId={recordFor}
+          tables={tables}
+          busyTableIds={new Set(sessionByTable.keys())}
+          settings={settings}
+          tiers={tiers}
+          items={items}
+        />
+      )}
     </div>
   );
 }

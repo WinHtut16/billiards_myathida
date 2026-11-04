@@ -3,14 +3,16 @@
 import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, Minus, Plus, Wallet } from "lucide-react";
+import { Loader2, Minus, Plus, Wallet, XCircle } from "lucide-react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { useAutoRefresh } from "@/lib/hooks/useAutoRefresh";
 import { computeBill } from "@/lib/billing/computeBill";
+import { curveOf, mapSoldPricing, type PricingPoint } from "@/lib/billing/pricing";
 import { formatClock, formatMoney } from "@/lib/format";
 import { addOrderItem, removeOrderItem } from "@/app/actions/sessions";
 import { Button } from "@/components/ui/button";
 import { CheckoutModal } from "@/components/session/CheckoutModal";
+import { CancelSessionDialog } from "@/components/session/CancelSessionDialog";
 import { cn } from "@/lib/utils";
 import { STALE_SESSION_MINUTES } from "@/lib/session/stale";
 import type { AppSettings, MenuCategory, MenuItem, OrderItem, Session } from "@/lib/types/database";
@@ -25,18 +27,21 @@ export function SessionDetail({
   categories,
   items,
   settings,
+  tiers,
 }: {
   session: ActiveSession;
   tableName: string;
   categories: MenuCategory[];
   items: MenuItem[];
   settings: AppSettings;
+  tiers: PricingPoint[];
 }) {
   const { t, lang } = useLang();
   const router = useRouter();
   const [now, setNow] = useState(() => Date.now());
   const [activeCat, setActiveCat] = useState(categories[0]?.id ?? "");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);
   // Only startTransition is used — [pending] is intentionally discarded (same
   // pattern as Dashboard.tsx's handleStart). Disabling is scoped to the
@@ -103,9 +108,15 @@ export function SessionDetail({
     }
   );
 
+  // Prices frozen when the session started; a price change since then must
+  // not move what this customer is charged.
+  const points = useMemo(
+    () => mapSoldPricing(session.sold_pricing)?.points ?? curveOf(tiers),
+    [session.sold_pricing, tiers]
+  );
   const bill = useMemo(
-    () => computeBill(session.started_at, now, optimisticOrderItems, settings),
-    [session, now, optimisticOrderItems, settings]
+    () => computeBill(session.started_at, now, optimisticOrderItems, settings, points),
+    [session, now, optimisticOrderItems, settings, points]
   );
 
   // Inside the free buffer when elapsed has run past the currently-billed
@@ -325,6 +336,14 @@ export function SessionDetail({
             <Wallet size={18} />
             {t("checkout")}
           </Button>
+          <Button
+            variant="outline"
+            onClick={() => setCancelOpen(true)}
+            className="w-full h-auto py-2.5 mt-2 text-destructive border-destructive/30 hover:bg-[var(--color-danger-soft)]"
+          >
+            <XCircle size={16} />
+            {t("sess_cancel")}
+          </Button>
         </div>
       </div>
 
@@ -341,6 +360,13 @@ export function SessionDetail({
         waiveAmount={bill.waive_amount}
         isStale={isStale}
         onPaid={() => router.push("/dashboard")}
+      />
+      <CancelSessionDialog
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
+        sessionId={session.id}
+        tableName={tableName}
+        onCancelled={() => router.push("/dashboard")}
       />
     </div>
   );
