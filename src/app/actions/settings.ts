@@ -2,41 +2,35 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { validateSettingsInput } from "@/lib/settings/validate";
+import { requireSuperadmin } from "@/lib/auth/guards";
 
 export interface ActionResult {
   error?: string;
 }
 
+/**
+ * Business name only. Prices, minimum, block and grace moved to the rate
+ * card (/pricing, actions/pricing.ts) when billiards took on the game
+ * shop's per-duration pricing.
+ */
 export async function updateSettings(formData: FormData): Promise<ActionResult> {
-  const businessName = String(formData.get("business_name") ?? "").trim();
-  const hourlyRate = Number(formData.get("hourly_rate"));
-  const minMinutes = Number(formData.get("min_minutes"));
-  const incrementMinutes = Number(formData.get("increment_minutes"));
-  const graceMinutes = Number(formData.get("grace_minutes"));
+  const guard = await requireSuperadmin();
+  if (guard.error) return guard;
 
-  const validationError = validateSettingsInput({
-    businessName,
-    hourlyRate,
-    minMinutes,
-    incrementMinutes,
-    graceMinutes,
-  });
-  if (validationError) return { error: validationError };
+  const businessName = String(formData.get("business_name") ?? "").trim();
+  if (!businessName) return { error: "Please enter a business name." };
 
   const supabase = await createClient();
-  const { error } = await supabase
+  // .select() so an update RLS silently filtered out reads as a refusal,
+  // not as "saved".
+  const { data, error } = await supabase
     .from("app_settings")
-    .update({
-      business_name: businessName,
-      hourly_rate: hourlyRate,
-      min_minutes: minMinutes,
-      increment_minutes: incrementMinutes,
-      grace_minutes: graceMinutes,
-    })
-    .eq("id", true);
+    .update({ business_name: businessName })
+    .eq("id", true)
+    .select("id");
 
   if (error) return { error: error.message };
+  if (!data || data.length === 0) return { error: "Only a superadmin can change settings." };
   revalidatePath("/settings");
   return {};
 }

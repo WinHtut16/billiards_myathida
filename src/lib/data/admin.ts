@@ -11,11 +11,18 @@ import type { Admin } from "@/lib/types/database";
  */
 export const getCurrentAdmin = cache(async (): Promise<Admin | null> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  // getClaims() verifies the JWT locally (no GoTrue round trip) when the
+  // project has asymmetric signing keys enabled, unlike getUser(). This was
+  // the serial prefix in front of every render in the app (layout awaits this
+  // before returning children), so cutting its own round trip matters here
+  // more than almost anywhere else in the codebase.
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  if (claimsError || !claimsData) return null;
 
-  const { data } = await supabase.from("admins").select("*").eq("id", user.id).single();
+  const { data } = await supabase
+    .from("admins")
+    .select("*")
+    .eq("id", claimsData.claims.sub)
+    .single();
   return data ?? null;
 });

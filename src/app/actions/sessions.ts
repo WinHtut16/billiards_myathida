@@ -4,32 +4,160 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveAdmin, requireSuperadmin } from "@/lib/auth/guards";
 import { previewClosedSessionsRange } from "@/lib/data/sessions";
-import type { PaymentMethod, Session } from "@/lib/types/database";
+import type { OrderItem, PaymentMethod, Session, TableState } from "@/lib/types/database";
 
 export interface ActionResult {
   error?: string;
 }
 
-export async function startSession(tableId: string): Promise<ActionResult & { sessionId?: string }> {
+type RpcError = { code?: string; message: string };
+
+/**
+ * Database errors to a sentence staff can act on. The SQL functions already
+ * raise plain sentences; this only catches "the function is not there yet",
+ * which means the owner has not run the migration this screen needs.
+ */
+function explain(error: RpcError): string {
+  if (error.code === "PGRST202" || error.code === "42883") {
+    return "This needs the latest database update (billiards-gaming-parity-migration.sql). Ask the owner to run it.";
+  }
+  return error.message;
+}
+
+/**
+ * Start a table through billiards.open_session: row lock, a frozen copy of
+ * today's rate card on the session, and plain-language refusals ("Table 2
+ * already has a session running."). Same as the game shop's Start session.
+ */
+export async function startSession(
+  tableId: string,
+  label?: string | null
+): Promise<ActionResult & { sessionId?: string }> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Not signed in." };
+  const { data, error } = await supabase.rpc("open_session", {
+    p_table_id: tableId,
+    p_label: label?.trim() || null,
+  });
 
-  const { data, error } = await supabase
-    .from("sessions")
-    .insert({ table_id: tableId, opened_by: user.id })
-    .select("id")
-    .single();
+  if (error && (error.code === "PGRST202" || error.code === "42883")) {
+    // The migration has not run yet: fall back to the old direct insert so
+    // the till keeps working. Remove once the owner confirms it is applied.
+    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+    if (claimsError || !claimsData) return { error: "Not signed in." };
+    const { data: row, error: insertError } = await supabase
+      .from("sessions")
+      .insert({ table_id: tableId, opened_by: claimsData.claims.sub })
+      .select("id")
+      .single();
+    if (insertError) return { error: "This table already has an active session." };
+    return { sessionId: row.id };
+  }
+  if (error) return { error: explain(error) };
 
-  if (error) {
-    // Unique violation means another device already started this table.
-    return { error: "This table already has an active session." };
+  // No revalidatePath here on purpose: the caller immediately router.push()s
+  // to the new session screen (see Dashboard.tsx handleStart), so re-rendering
+  // the dashboard here would just be discarded work paid for on every click.
+  // useAutoRefresh() picks up the dashboard's new state when the user returns.
+  return { sessionId: data };
+}
+
+/**
+ * Type in a session nobody started (billiards.record_session). Only the
+ * table, minutes, menu item ids and quantities are sent; the database prices
+ * everything. Refused while that table has a timer running.
+ */
+export async function recordSession(input: {
+  tableId: string;
+  minutes: number;
+  items: { menuItemId: string; qty: number }[];
+  label?: string | null;
+}): Promise<ActionResult & { total?: number }> {
+  const guard = await requireActiveAdmin();
+  if (guard.error) return guard;
+  if (!Number.isInteger(input.minutes) || input.minutes <= 0) {
+    return { error: "Enter a session length in whole minutes." };
   }
 
+  const supabase = await createClient();
+  const { data: id, error } = await supabase.rpc("record_session", {
+    p_table_id: input.tableId,
+    p_minutes: input.minutes,
+    p_items: input.items.filter((i) => i.qty > 0),
+    p_label: input.label?.trim() || null,
+  });
+  if (error) return { error: explain(error) };
+
+  const { data: row } = await supabase.from("sessions").select("total").eq("id", id).single();
   revalidatePath("/dashboard");
-  return { sessionId: data.id };
+  revalidatePath("/reports");
+  return { total: row?.total ?? undefined };
+}
+
+/**
+ * Cancel a running session (billiards.cancel_active_session): reason
+ * required, food goes back on the shelf, nothing is charged, an audit row is
+ * kept and the session is removed. Same as the game shop.
+ */
+export async function cancelActiveSession(sessionId: string, reason: string): Promise<ActionResult> {
+  if (reason.trim() === "") return { error: "A reason is required." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cancel_active_session", {
+    p_session_id: sessionId,
+    p_reason: reason.trim(),
+  });
+  if (error) return { error: explain(error) };
+
+  revalidatePath("/dashboard");
+  return {};
+}
+
+/** Manual table chip: free / reserved / occupied. Refused while a timer runs. */
+export async function setTableState(tableId: string, state: TableState): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_table_state", { p_table_id: tableId, p_state: state });
+  if (error) return { error: explain(error) };
+  revalidatePath("/dashboard");
+  return {};
+}
+
+export type FoodChange =
+  | { kind: "add"; menu_item_id: string; qty: number }
+  | { kind: "remove"; order_item_id: string }
+  | { kind: "set_qty"; order_item_id: string; qty: number };
+
+/**
+ * Fix the food on a closed session (billiards.edit_session_food): any active
+ * admin, one reason for the whole batch, stock moves with it, the first food
+ * total is kept. Returns the session with its new order lines.
+ */
+export async function editSessionFood(
+  sessionId: string,
+  changes: FoodChange[],
+  reason: string
+): Promise<ActionResult & { session?: Session & { order_items: OrderItem[] } }> {
+  const guard = await requireActiveAdmin();
+  if (guard.error) return guard;
+  if (changes.length === 0) return { error: "Nothing changed." };
+  if (reason.trim() === "") return { error: "A reason is required." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("edit_session_food", {
+    p_session_id: sessionId,
+    p_changes: changes,
+    p_reason: reason.trim(),
+  });
+  if (error) return { error: explain(error) };
+
+  const { data } = await supabase
+    .from("sessions")
+    .select("*, order_items(*)")
+    .eq("id", sessionId)
+    .order("created_at", { referencedTable: "order_items", ascending: true })
+    .single();
+
+  revalidatePath("/reports");
+  revalidatePath("/reports/history");
+  return { session: (data as unknown as Session & { order_items: OrderItem[] }) ?? undefined };
 }
 
 export async function addOrderItem(sessionId: string, menuItemId: string): Promise<ActionResult> {
@@ -62,18 +190,19 @@ export async function checkoutSession(
   sessionId: string,
   paymentMethod: PaymentMethod,
   waiveBlocks = 0
-): Promise<ActionResult> {
+): Promise<ActionResult & { total?: number }> {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("checkout_session", {
+  const { data, error } = await supabase.rpc("checkout_session", {
     p_session_id: sessionId,
     p_payment_method: paymentMethod,
     p_waive_blocks: waiveBlocks,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: explain(error) };
 
   revalidatePath("/dashboard");
   revalidatePath("/reports");
-  return {};
+  // The amount the database actually charged, not the screen's estimate.
+  return { total: data?.total ?? undefined };
 }
 
 /**
@@ -155,10 +284,7 @@ export async function correctSession(
     p_minutes: minutes,
     p_reason: reason,
   });
-  if (error) {
-    if (error.code === "PGRST202") return { error: "Session correction is not available yet." };
-    return { error: error.message };
-  }
+  if (error) return { error: explain(error) };
 
   revalidatePath("/reports");
   revalidatePath("/reports/history");

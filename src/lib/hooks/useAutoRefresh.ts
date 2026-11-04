@@ -31,11 +31,20 @@ export function useAutoRefresh(intervalMs: number = DEFAULT_INTERVAL_MS) {
   const router = useRouter();
 
   useEffect(() => {
+    let lastRefresh = 0;
+    // Bringing a tab back into focus fires both "visibilitychange" and
+    // "focus" -- without this guard, every return-to-tab cost two full
+    // round trips (layout + page) back to back instead of one.
+    const MIN_GAP_MS = 1000;
+
     const refresh = () => {
       // A POS screen sits open for hours. Refreshing a tab nobody is looking at
       // spends the venue's bandwidth for nothing; the listener below catches up
       // the moment it is brought back.
       if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (now - lastRefresh < MIN_GAP_MS) return;
+      lastRefresh = now;
       router.refresh();
     };
 

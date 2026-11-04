@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SessionDetailModal } from "@/components/reports/SessionDetailModal";
 import { MonthYearSelect } from "@/components/reports/MonthYearSelect";
 import type { Range } from "@/lib/reports/range";
-import type { AppSettings, OrderItem, PaymentMethod, PoolTable, Session } from "@/lib/types/database";
+import type { AppSettings, MenuItem, OrderItem, PaymentMethod, PoolTable, Session } from "@/lib/types/database";
 import type { DictKey } from "@/lib/i18n/dictionary";
 
 type ClosedSession = Session & { order_items: OrderItem[] };
@@ -31,6 +31,7 @@ export function SessionHistoryPage({
   tables,
   adminNames,
   settings,
+  items,
   isSuperadmin,
 }: {
   range: Range;
@@ -40,6 +41,7 @@ export function SessionHistoryPage({
   tables: PoolTable[];
   adminNames: Record<string, string>;
   settings: AppSettings;
+  items: MenuItem[];
   isSuperadmin?: boolean;
 }) {
   const { t, lang } = useLang();
@@ -48,7 +50,7 @@ export function SessionHistoryPage({
   const [rows, setRows] = useState(sessions);
   const [detailTarget, setDetailTarget] = useState<ClosedSession | null>(null);
 
-  function handleUpdated(updated: Session) {
+  function handleUpdated(updated: Session & { order_items?: OrderItem[] }) {
     setRows((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)));
     setDetailTarget((prev) => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev));
   }
@@ -175,7 +177,9 @@ export function SessionHistoryPage({
           closedByName={detailTarget.closed_by ? adminNames[detailTarget.closed_by] ?? "—" : "—"}
           voidedByName={detailTarget.voided_by ? adminNames[detailTarget.voided_by] ?? "—" : undefined}
           correctedByName={detailTarget.corrected_by ? adminNames[detailTarget.corrected_by] ?? "—" : undefined}
+          foodEditedByName={detailTarget.food_edited_by ? adminNames[detailTarget.food_edited_by] ?? "—" : undefined}
           settings={settings}
+          items={items}
           isSuperadmin={isSuperadmin}
           onVoided={handleUpdated}
           onCorrected={handleUpdated}

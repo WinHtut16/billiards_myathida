@@ -39,6 +39,7 @@ export type ExportTable =
   | "menu_categories"
   | "pool_tables"
   | "app_settings"
+  | "pricing_tiers"
   | "admins";
 
 export type TableSpec<T extends ExportTable = ExportTable> = {
@@ -85,6 +86,12 @@ export const SPECS: AnySpec[] = [
       { key: "void_reason", header: "Correction Reason", width: 30 },
       { key: "voided_by", header: "Corrected By", width: 38 },
       { key: "voided_at", header: "Corrected At", width: 24 },
+      { key: "label", header: "Customer Note", width: 20 },
+      { key: "is_recorded", header: "Typed In", width: 10 },
+      { key: "original_food_total", header: "Food Before Edit", width: 16 },
+      { key: "food_edit_reason", header: "Food Edit Reason", width: 30 },
+      { key: "food_edited_by", header: "Food Edited By", width: 38 },
+      { key: "food_edited_at", header: "Food Edited At", width: 24 },
     ],
   },
   {
@@ -155,6 +162,17 @@ export const SPECS: AnySpec[] = [
       { key: "name", header: "Name", width: 16 },
       { key: "display_order", header: "Order", width: 8 },
       { key: "is_active", header: "Active", width: 10 },
+      { key: "state", header: "State", width: 10 },
+    ],
+  },
+  {
+    sheet: "Rate Card",
+    table: "pricing_tiers",
+    orderCol: "duration_minutes",
+    filter: null,
+    columns: [
+      { key: "duration_minutes", header: "Minutes", width: 10 },
+      { key: "rate", header: "Price", width: 12 },
     ],
   },
   {
