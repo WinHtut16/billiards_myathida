@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Coffee, BarChart3, Users, Settings, LogOut, ChevronLeft, Database, Grid2x2, ScrollText, MoreHorizontal, User, Tag } from "lucide-react";
+import { LayoutGrid, Coffee, BarChart3, Users, Settings, LogOut, ChevronLeft, Database, Grid2x2, ScrollText, MoreHorizontal, User, Tag, Star } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { LangToggleButton } from "@/components/shell/LangToggleButton";
@@ -130,6 +130,14 @@ export function AppShell({
             {t("nav_audit")}
           </a>
         )}
+        {/* Points & rewards for this hall live in the hub (plain <a>: another zone). */}
+        <a
+          href="/admin/loyalty/billiards"
+          className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] text-muted-foreground hover:bg-muted"
+        >
+          <Star size={17} />
+          {t("pts_nav")}
+        </a>
         <a
           href="/admin/apps"
           className="flex items-center gap-2.5 px-2.5 py-2 mb-1 rounded-lg text-[13px] text-muted-foreground hover:bg-muted"
@@ -279,6 +287,13 @@ export function AppShell({
                 <span>{t("nav_audit")}</span>
               </a>
             )}
+            <a
+              href="/admin/loyalty/billiards"
+              className="flex items-center gap-3 w-full rounded-[11px] px-3 py-2.5 text-[14.5px] font-semibold text-foreground hover:bg-muted"
+            >
+              <Star size={20} className="text-muted-foreground" />
+              <span>{t("pts_nav")}</span>
+            </a>
             <a
               href="/admin/apps"
               className="flex items-center gap-3 w-full rounded-[11px] px-3 py-2.5 text-[14.5px] font-semibold text-foreground hover:bg-muted"

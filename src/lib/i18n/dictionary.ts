@@ -357,6 +357,7 @@ export const dictionary = {
 
     // points (multi-business loyalty)
     pts_customer: "Customer (points)",
+    pts_nav: "Points & rewards",
     pts_phone_ph: "Phone, e.g. 09…",
     pts_add: "Add",
     pts_remove: "Remove customer",
@@ -737,6 +738,7 @@ export const dictionary = {
 
     // points (multi-business loyalty)
     pts_customer: "ဖောက်သည် (ပွိုင့်)",
+    pts_nav: "ပွိုင့်နှင့် ဆုလက်ဆောင်များ",
     pts_phone_ph: "ဖုန်းနံပါတ်၊ ဥပမာ 09…",
     pts_add: "ထည့်မည်",
     pts_remove: "ဖောက်သည်ကို ဖယ်ရှားမည်",
