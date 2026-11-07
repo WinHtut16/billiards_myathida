@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveAdmin, requireSuperadmin } from "@/lib/auth/guards";
 import { previewClosedSessionsRange } from "@/lib/data/sessions";
+import { mapPointRule, pointsFor, type SessionCustomer } from "@/lib/points";
 import type { OrderItem, PaymentMethod, Session, TableState } from "@/lib/types/database";
 
 export interface ActionResult {
@@ -71,7 +72,9 @@ export async function recordSession(input: {
   minutes: number;
   items: { menuItemId: string; qty: number }[];
   label?: string | null;
-}): Promise<ActionResult & { total?: number }> {
+  /** Registered customer's phone, to earn points. Optional. */
+  customerPhone?: string | null;
+}): Promise<ActionResult & { total?: number; earned?: Earned; field?: "phone"; customerWarning?: string }> {
   const guard = await requireActiveAdmin();
   if (guard.error) return guard;
   if (!Number.isInteger(input.minutes) || input.minutes <= 0) {
@@ -79,6 +82,21 @@ export async function recordSession(input: {
   }
 
   const supabase = await createClient();
+
+  // Check the phone BEFORE taking the sale: a mistyped number stops the save
+  // and staff fix only the phone, instead of a recorded session with no
+  // customer and no way to add one later.
+  const phone = input.customerPhone?.trim();
+  if (phone) {
+    const { data: found, error: lookupError } = await supabase
+      .schema("public")
+      .rpc("find_customer_by_phone", { p_phone: phone });
+    if (lookupError) return { error: lookupError.message, field: "phone" };
+    if (!found || found.length === 0) {
+      return { error: "No customer is registered with that phone number. Ask them to sign up first.", field: "phone" };
+    }
+  }
+
   const { data: id, error } = await supabase.rpc("record_session", {
     p_table_id: input.tableId,
     p_minutes: input.minutes,
@@ -90,7 +108,50 @@ export async function recordSession(input: {
   const { data: row } = await supabase.from("sessions").select("total").eq("id", id).single();
   revalidatePath("/dashboard");
   revalidatePath("/reports");
-  return { total: row?.total ?? undefined };
+  const total = row?.total ?? undefined;
+  if (!phone) return { total };
+
+  // The sale is recorded whatever happens next: points must not undo money
+  // already taken. The phone was checked above, so this rarely fails.
+  const attach = await setSessionCustomer(id, phone);
+  if (attach.error) return { total, customerWarning: attach.error };
+  return attach.customer
+    ? { total, earned: { points: attach.points ?? 0, customerName: attach.customer.name } }
+    : { total };
+}
+
+/** Points a closed or typed-in session gave its customer, for the toast. */
+export type Earned = { points: number; customerName: string };
+
+/**
+ * Attach a registered customer (by phone) to a session so it earns points,
+ * or remove them with an empty phone. Entering the same phone again re-syncs
+ * the points - the repair path if they failed at checkout. The database's
+ * messages are already written for the counter, so they pass through.
+ */
+export async function setSessionCustomer(
+  sessionId: string,
+  phone: string | null
+): Promise<ActionResult & { customer?: SessionCustomer | null; points?: number }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("set_session_customer", {
+    p_session_id: sessionId,
+    p_phone: phone?.trim() || null,
+  });
+  if (error) {
+    if (error.code === "PGRST202" || error.code === "42883") {
+      return { error: "Points need the latest database update (billiards-points-migration.sql). Ask the owner to run it." };
+    }
+    return { error: error.message };
+  }
+
+  revalidatePath(`/session/${sessionId}`);
+  return {
+    customer: data.customer_id
+      ? { id: data.customer_id, name: data.username ?? "", phone: data.phone ?? "" }
+      : null,
+    points: Number(data.points ?? 0),
+  };
 }
 
 /**
@@ -190,7 +251,7 @@ export async function checkoutSession(
   sessionId: string,
   paymentMethod: PaymentMethod,
   waiveBlocks = 0
-): Promise<ActionResult & { total?: number }> {
+): Promise<ActionResult & { total?: number; earned?: Earned }> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("checkout_session", {
     p_session_id: sessionId,
@@ -201,8 +262,13 @@ export async function checkoutSession(
 
   revalidatePath("/dashboard");
   revalidatePath("/reports");
-  // The amount the database actually charged, not the screen's estimate.
-  return { total: data?.total ?? undefined };
+  // The amount the database actually charged, not the screen's estimate -
+  // and the points it gave, from the billed minutes and the frozen rule.
+  const earned =
+    data?.customer_id && data.customer_name
+      ? { points: pointsFor(Number(data.billed_minutes ?? 0), mapPointRule(data.points_rule)), customerName: data.customer_name }
+      : undefined;
+  return { total: data?.total ?? undefined, earned };
 }
 
 /**

@@ -13,6 +13,8 @@ import { addOrderItem, removeOrderItem } from "@/app/actions/sessions";
 import { Button } from "@/components/ui/button";
 import { CheckoutModal } from "@/components/session/CheckoutModal";
 import { CancelSessionDialog } from "@/components/session/CancelSessionDialog";
+import { CustomerField } from "@/components/session/CustomerField";
+import type { PointRule } from "@/lib/points";
 import { cn } from "@/lib/utils";
 import { STALE_SESSION_MINUTES } from "@/lib/session/stale";
 import type { AppSettings, MenuCategory, MenuItem, OrderItem, Session } from "@/lib/types/database";
@@ -28,6 +30,8 @@ export function SessionDetail({
   items,
   settings,
   tiers,
+  pointRule,
+  pointsReady,
 }: {
   session: ActiveSession;
   tableName: string;
@@ -35,6 +39,9 @@ export function SessionDetail({
   items: MenuItem[];
   settings: AppSettings;
   tiers: PricingPoint[];
+  pointRule: PointRule | null;
+  /** False until the points migrations have run: the customer card is hidden. */
+  pointsReady: boolean;
 }) {
   const { t, lang } = useLang();
   const router = useRouter();
@@ -213,6 +220,18 @@ export function SessionDetail({
               </div>
             )}
           </div>
+
+          {pointsReady && (
+            <CustomerField
+              sessionId={session.id}
+              customer={
+                session.customer_id
+                  ? { id: session.customer_id, name: session.customer_name ?? "", phone: session.customer_phone ?? "" }
+                  : null
+              }
+              pointRule={pointRule}
+            />
+          )}
 
           <div className="bg-card border border-border rounded-2xl p-4.5">
             <div className="text-[15px] font-bold mb-3.5">{t("add_items")}</div>

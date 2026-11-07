@@ -5,7 +5,7 @@ import { getSessionDetail } from "@/lib/data/sessions";
 import { getAllTables } from "@/lib/data/tables";
 import { getMenu } from "@/lib/data/menu";
 import { getSettings } from "@/lib/data/settings";
-import { getPricingTiers } from "@/lib/data/pricing";
+import { getPointRule, getPricingTiers } from "@/lib/data/pricing";
 
 export default async function SessionPage({ params }: { params: Promise<{ id: string }> }) {
   // See cleanRouteParam: behind the hub's rewrite the RSC payload suffix
@@ -13,12 +13,13 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   const { id: rawId } = await params;
   const id = cleanRouteParam(rawId);
 
-  const [session, tables, { categories, items }, settings, tiers] = await Promise.all([
+  const [session, tables, { categories, items }, settings, tiers, pointRule] = await Promise.all([
     getSessionDetail(id),
     getAllTables(),
     getMenu(),
     getSettings(),
     getPricingTiers(),
+    getPointRule(),
   ]);
 
   // Three different failures all used to bounce to /dashboard identically.
@@ -53,6 +54,8 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
       items={items}
       settings={settings}
       tiers={tiers}
+      pointRule={pointRule.ok ? pointRule.rule : null}
+      pointsReady={pointRule.ok && "customer_id" in session}
     />
   );
 }

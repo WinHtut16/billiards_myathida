@@ -48,3 +48,41 @@ export async function updatePricing(input: {
   revalidatePath("/dashboard");
   return {};
 }
+
+/**
+ * Save billiards' points rule (public.set_point_rule). Superadmin only:
+ * checked here and again in the database, which also audits the change.
+ * Applies only to sessions that earn from now on.
+ */
+export async function setPointRule(input: {
+  blockMinutes: number;
+  pointsPerBlock: number;
+  isActive: boolean;
+}): Promise<ActionResult> {
+  const guard = await requireSuperadmin();
+  if (guard.error) return guard;
+
+  if (!Number.isInteger(input.blockMinutes) || input.blockMinutes < 1 || input.blockMinutes > 1440) {
+    return { error: "Block length must be between 1 and 1440 minutes." };
+  }
+  if (!Number.isInteger(input.pointsPerBlock) || input.pointsPerBlock < 0 || input.pointsPerBlock > 100000) {
+    return { error: "Points per block must be between 0 and 100000." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.schema("public").rpc("set_point_rule", {
+    p_app: "billiards",
+    p_block_minutes: input.blockMinutes,
+    p_points_per_block: input.pointsPerBlock,
+    p_is_active: input.isActive,
+  });
+  if (error) {
+    if (error.code === "PGRST202" || error.code === "42883") {
+      return { error: "Points need the latest database update (session-points-migration.sql in the hub). Ask the owner to run it." };
+    }
+    return { error: error.message };
+  }
+
+  revalidatePath("/pricing");
+  return {};
+}
