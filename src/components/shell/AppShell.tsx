@@ -11,6 +11,7 @@ import { logout } from "@/app/actions/auth";
 import { cn } from "@/lib/utils";
 import type { DictKey } from "@/lib/i18n/dictionary";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { usePendingPoints } from "@/lib/hooks/usePendingPoints";
 
 interface NavItem {
   href: string;
@@ -22,6 +23,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", labelKey: "nav_dashboard", icon: LayoutGrid },
   { href: "/menu", labelKey: "nav_menu", icon: Coffee },
   { href: "/reports", labelKey: "nav_reports", icon: BarChart3 },
+  { href: "/points", labelKey: "nav_points", icon: Star },
 ];
 
 const SUPERADMIN_NAV_ITEMS: NavItem[] = [
@@ -56,6 +58,7 @@ export function AppShell({
   const pathname = usePathname();
   const [more, setMore] = useState(false);
   const navItems = role === "superadmin" ? [...NAV_ITEMS, ...SUPERADMIN_NAV_ITEMS] : NAV_ITEMS;
+  const pendingPoints = usePendingPoints();
 
   const activeTopLevel =
     pathname.startsWith("/session") ? "/dashboard" : navItems.find((n) => pathname.startsWith(n.href))?.href;
@@ -70,7 +73,9 @@ export function AppShell({
     "/export": t("nav_export"),
   };
   const isSessionRoute = pathname.startsWith("/session");
-  const pageTitle = isSessionRoute ? "" : titleMap[pathname] ?? "";
+  const pageTitle = isSessionRoute
+    ? ""
+    : titleMap[pathname] ?? (pathname.startsWith("/points") ? t("nav_points") : "");
 
   return (
     <div className="flex min-h-screen">
@@ -102,6 +107,7 @@ export function AppShell({
               >
                 <Icon size={20} className={active ? "text-primary" : "text-muted-foreground"} />
                 <span>{t(item.labelKey)}</span>
+                {item.href === "/points" && pendingPoints ? <PendingBadge count={pendingPoints} /> : null}
               </Link>
             );
           })}
@@ -130,14 +136,6 @@ export function AppShell({
             {t("nav_audit")}
           </a>
         )}
-        {/* Points & rewards for this hall live in the hub (plain <a>: another zone). */}
-        <a
-          href="/admin/loyalty/billiards"
-          className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] text-muted-foreground hover:bg-muted"
-        >
-          <Star size={17} />
-          {t("pts_nav")}
-        </a>
         <a
           href="/admin/apps"
           className="flex items-center gap-2.5 px-2.5 py-2 mb-1 rounded-lg text-[13px] text-muted-foreground hover:bg-muted"
@@ -224,7 +222,14 @@ export function AppShell({
                 active ? "text-primary" : "text-muted-foreground"
               )}
             >
-              <Icon size={20} />
+              <span className="relative">
+                <Icon size={20} />
+                {item.href === "/points" && pendingPoints ? (
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-warning text-white text-[10px] font-bold leading-4 text-center">
+                    {pendingPoints > 99 ? "99+" : pendingPoints}
+                  </span>
+                ) : null}
+              </span>
               <span className="text-[10.5px] font-semibold">{t(item.labelKey).split(" ")[0]}</span>
             </Link>
           );
@@ -288,13 +293,6 @@ export function AppShell({
               </a>
             )}
             <a
-              href="/admin/loyalty/billiards"
-              className="flex items-center gap-3 w-full rounded-[11px] px-3 py-2.5 text-[14.5px] font-semibold text-foreground hover:bg-muted"
-            >
-              <Star size={20} className="text-muted-foreground" />
-              <span>{t("pts_nav")}</span>
-            </a>
-            <a
               href="/admin/apps"
               className="flex items-center gap-3 w-full rounded-[11px] px-3 py-2.5 text-[14.5px] font-semibold text-foreground hover:bg-muted"
             >
@@ -314,5 +312,17 @@ export function AppShell({
         </SheetContent>
       </Sheet>
     </div>
+  );
+}
+
+/** Amber count pill on the Points nav item (pending reward requests). */
+function PendingBadge({ count }: { count: number }) {
+  return (
+    <span
+      className="ml-auto min-w-[22px] rounded-full bg-warning-foreground px-1.5 py-px text-center text-[11px] font-bold text-warning"
+      aria-label={`${count} pending`}
+    >
+      {count > 99 ? "99+" : count}
+    </span>
   );
 }

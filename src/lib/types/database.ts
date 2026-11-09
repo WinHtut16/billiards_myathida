@@ -263,6 +263,40 @@ export type Database = {
         Args: { p_app: "game" | "billiards"; p_block_minutes: number; p_points_per_block: number; p_is_active: boolean };
         Returns: PointRuleRow;
       };
+      // loyalty-zone-admin-migration.sql (hub). jsonb results are mapped in
+      // src/lib/data/points.ts, so they stay `unknown` here.
+      loyalty_rewards: { Args: { p_app: "billiards" }; Returns: unknown };
+      loyalty_save_reward: {
+        Args: {
+          p_app: "billiards";
+          p_id: string | null;
+          p_name: string;
+          p_name_my: string;
+          p_description: string;
+          p_description_my: string;
+          p_points_cost: number;
+          p_stock: number | null;
+        };
+        Returns: unknown;
+      };
+      loyalty_set_reward_active: { Args: { p_app: "billiards"; p_id: string; p_active: boolean }; Returns: unknown };
+      loyalty_delete_reward: { Args: { p_app: "billiards"; p_id: string }; Returns: undefined };
+      loyalty_requests: { Args: { p_app: "billiards"; p_scope: "pending" | "history"; p_limit?: number }; Returns: unknown };
+      loyalty_pending_count: { Args: { p_app: "billiards" }; Returns: number };
+      loyalty_resolve_request: {
+        Args: { p_app: "billiards"; p_id: string; p_action: "approve" | "reject"; p_notes?: string | null };
+        Returns: undefined;
+      };
+      loyalty_clear_history: { Args: { p_app: "billiards"; p_ids: string[] }; Returns: number };
+      loyalty_customers: {
+        Args: { p_app: "billiards"; p_search?: string | null; p_limit?: number; p_offset?: number };
+        Returns: unknown;
+      };
+      loyalty_customer: { Args: { p_app: "billiards"; p_customer: string }; Returns: unknown };
+      loyalty_adjust_points: {
+        Args: { p_app: "billiards"; p_customer: string; p_delta: number; p_reason: string };
+        Returns: number;
+      };
     };
   };
 };
