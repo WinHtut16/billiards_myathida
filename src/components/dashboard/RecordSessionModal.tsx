@@ -48,6 +48,8 @@ export function RecordSessionModal({
   const [minutes, setMinutes] = useState(60);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [label, setLabel] = useState("");
+  const [phone, setPhone] = useState("");
+  const [phoneError, setPhoneError] = useState<string | null>(null);
 
   const points = useMemo(() => curveOf(tiers), [tiers]);
   const onSale = items.filter((i) => i.is_active);
@@ -80,7 +82,13 @@ export function RecordSessionModal({
         minutes,
         items: Object.entries(cart).map(([menuItemId, qty]) => ({ menuItemId, qty })),
         label: label.trim() || null,
+        customerPhone: phone.trim() || null,
       });
+      if (result.error && result.field === "phone") {
+        // Nothing was recorded. Keep the dialog so only the phone needs fixing.
+        setPhoneError(result.error);
+        return;
+      }
       if (result.error) {
         toast.error(result.error);
         return;
@@ -88,8 +96,14 @@ export function RecordSessionModal({
       toast.success(
         result.total != null ? `${t("toast_recorded")} · ${formatMoney(result.total, lang)}` : t("toast_recorded")
       );
+      if (result.earned && result.earned.points > 0) {
+        toast.success(fill(t("pts_earned_toast"), { p: result.earned.points, name: result.earned.customerName }));
+      }
+      if (result.customerWarning) toast.warning(result.customerWarning);
       setCart({});
       setLabel("");
+      setPhone("");
+      setPhoneError(null);
       onOpenChange(false);
     });
   }
@@ -217,6 +231,31 @@ export function RecordSessionModal({
             placeholder="Ko Aung"
             className="w-full rounded-lg border border-border bg-card px-3 py-2.5 text-[13.5px] outline-none"
           />
+        </div>
+
+        <div>
+          <FieldLabel>
+            {t("pts_record_phone")} <span className="normal-case font-normal">{t("rec_optional")}</span>
+          </FieldLabel>
+          <input
+            type="tel"
+            inputMode="tel"
+            autoComplete="off"
+            value={phone}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              setPhoneError(null);
+            }}
+            placeholder={t("pts_phone_ph")}
+            aria-invalid={!!phoneError}
+            className={cn(
+              "w-full rounded-lg border bg-card px-3 py-2.5 text-[13.5px] font-mono outline-none",
+              phoneError ? "border-destructive" : "border-border"
+            )}
+          />
+          <div className={cn("text-[11.5px] mt-1.5", phoneError ? "text-destructive" : "text-muted-foreground")}>
+            {phoneError ?? t("pts_record_hint")}
+          </div>
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-border pt-3">

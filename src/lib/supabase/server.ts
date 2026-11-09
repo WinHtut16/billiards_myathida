@@ -15,7 +15,7 @@ import type { Database } from "@/lib/types/database";
 export const createClient = cache(async () => {
   const cookieStore = await cookies();
 
-  return createServerClient<Database>(
+  return createServerClient<Database, "billiards">(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
@@ -46,7 +46,7 @@ export const createClient = cache(async () => {
 
 /** Server client with the service-role key. Server-only: bypasses RLS. */
 export function createServiceClient() {
-  return createSupabaseClient<Database>(
+  return createSupabaseClient<Database, "billiards">(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     {

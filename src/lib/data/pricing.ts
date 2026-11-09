@@ -2,6 +2,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { mapTierRows, type PricingPoint } from "@/lib/billing/pricing";
 import { getSettings } from "@/lib/data/settings";
+import { mapPointRule, type PointRule } from "@/lib/points";
 
 /**
  * Today's rate card (admin-set points, no origin), sorted by duration.
@@ -23,3 +24,25 @@ export const getPricingTiers = cache(async (): Promise<PricingPoint[]> => {
   }
   return mapTierRows(data);
 });
+
+/**
+ * Billiards' points rule (public.point_rules, shared with the hub).
+ * ok=false means the points migrations have not run yet; callers hide or
+ * explain the points UI rather than break the page.
+ */
+export const getPointRule = cache(
+  async (): Promise<{ ok: true; rule: PointRule | null } | { ok: false }> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .schema("public")
+      .from("point_rules")
+      .select("block_minutes, points_per_block, is_active")
+      .eq("app", "billiards")
+      .maybeSingle();
+    if (error) {
+      console.warn("[billiards] point_rules unavailable:", error.code, error.message);
+      return { ok: false };
+    }
+    return { ok: true, rule: mapPointRule(data) };
+  }
+);

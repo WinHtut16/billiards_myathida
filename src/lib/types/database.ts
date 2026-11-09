@@ -104,6 +104,21 @@ export type Session = {
   food_edit_reason?: string | null;
   food_edited_by?: string | null;
   food_edited_at?: string | null;
+  // Added by billiards-points-migration.sql - optional until it runs.
+  customer_id?: string | null;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  points_rule?: unknown;
+};
+
+/** public.point_rules (hub, shared by all three businesses). */
+export type PointRuleRow = {
+  app: "futsal" | "game" | "billiards";
+  block_minutes: number;
+  points_per_block: number;
+  is_active: boolean;
+  updated_by: string | null;
+  updated_at: string;
 };
 
 export type OrderItem = {
@@ -187,6 +202,11 @@ export type Database = {
         Returns: Session;
       };
       set_table_state: { Args: { p_table_id: string; p_state: TableState }; Returns: void };
+      // billiards-points-migration.sql
+      set_session_customer: {
+        Args: { p_session_id: string; p_phone: string | null };
+        Returns: { customer_id: string | null; username: string | null; phone: string | null; points: number };
+      };
       replace_pricing_tiers: {
         Args: {
           p_points: { duration_minutes: number; rate: number }[];
@@ -224,6 +244,24 @@ export type Database = {
       me: {
         Args: Record<string, never>;
         Returns: { full_name: string; is_active: boolean; is_superadmin: boolean; business_name: string } | null;
+      };
+    };
+  };
+  /**
+   * The hub's shared points objects, reached with .schema("public"). Only what
+   * this zone uses - not a full typing of the hub's public schema.
+   */
+  public: {
+    Tables: {
+      point_rules: { Row: PointRuleRow; Insert: Partial<PointRuleRow> & { app: PointRuleRow["app"] }; Update: Partial<PointRuleRow> } & NoRelationships;
+    };
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+    Views: {};
+    Functions: {
+      find_customer_by_phone: { Args: { p_phone: string }; Returns: { id: string; username: string; phone: string }[] };
+      set_point_rule: {
+        Args: { p_app: "game" | "billiards"; p_block_minutes: number; p_points_per_block: number; p_is_active: boolean };
+        Returns: PointRuleRow;
       };
     };
   };

@@ -73,6 +73,9 @@ export function CheckoutModal({
       }
       // The database's own figure, not this screen's estimate.
       toast.success(`${t("toast_paid")} · ${formatMoney(result.total ?? shownTotal, lang)}`);
+      if (result.earned && result.earned.points > 0) {
+        toast.success(fill(t("pts_earned_toast"), { p: result.earned.points, name: result.earned.customerName }));
+      }
       onOpenChange(false);
       onPaid();
     });
