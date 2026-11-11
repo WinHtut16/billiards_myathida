@@ -37,3 +37,68 @@ export function mapPointRule(raw: unknown): PointRule | null {
 export function maskPhone(phone: string): string {
   return phone.length > 6 ? `${phone.slice(0, 2)}•••••${phone.slice(-4)}` : phone;
 }
+
+// ── Points admin (Points section), via the hub's public.loyalty_* functions ──
+
+export type LoyaltyReward = {
+  id: string;
+  name: string;
+  nameMy: string | null;
+  description: string | null;
+  descriptionMy: string | null;
+  pointsCost: number;
+  stock: number | null;
+  isActive: boolean;
+};
+
+export type LoyaltyRequest = {
+  id: string;
+  status: "pending" | "approved" | "rejected" | "cancelled";
+  requestedAt: string;
+  resolvedAt: string | null;
+  notes: string | null;
+  pointsCost: number;
+  reward: { id: string; name: string; nameMy: string | null };
+  customer: { id: string; username: string; phone: string | null; balance: number };
+};
+
+export type LoyaltyCustomerRow = {
+  id: string;
+  username: string;
+  phone: string | null;
+  balance: number;
+  earned: number;
+  lastActivity: string | null;
+};
+
+export type LoyaltyTxn = {
+  id: string;
+  createdAt: string;
+  pointsDelta: number;
+  type: "earn" | "redeem" | "adjustment";
+  note: string | null;
+  rewardName: string | null;
+  fromSession: boolean;
+};
+
+export type LoyaltyCustomer = {
+  id: string;
+  username: string;
+  phone: string | null;
+  createdAt: string;
+  balance: number;
+  earned: number;
+  redeemed: number;
+  transactions: LoyaltyTxn[];
+};
+
+/** "9 Nov 2026, 14:05" in Yangon time, for request and history rows. */
+export function formatWhen(iso: string, withTime = true): string {
+  return new Date(iso).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
+    timeZone: "Asia/Yangon",
+  });
+}
