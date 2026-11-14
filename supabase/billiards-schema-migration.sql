@@ -87,7 +87,7 @@ create table pool_tables (
 
 create table app_settings (
   id boolean primary key default true check (id),
-  business_name text not null default 'MyaThida Billiards',
+  business_name text not null default 'CueX Billiards',
   currency text not null default 'MMK',
   hourly_rate integer not null default 5000,
   min_minutes integer not null default 30,
@@ -425,7 +425,7 @@ join (values
 ) as v(cat_name, name_en, name_my, price, stock_qty, low_stock_threshold)
 on v.cat_name = c.name_en;
 
-update app_settings set business_name = 'MyaThida Billiards' where id = true;
+update app_settings set business_name = 'CueX Billiards' where id = true;
 
 -- ========================================================================
 -- from supabase/migrations/0003_billing_grace_waive.sql

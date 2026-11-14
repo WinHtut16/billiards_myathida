@@ -30,8 +30,8 @@ const notoMyanmar = Noto_Sans_Myanmar({
 });
 
 export const metadata: Metadata = {
-  title: "MyaThida Billiard & Snooker Club — Admin POS",
-  description: "Table sessions, orders and reports for MyaThida Billiard & Snooker Club.",
+  title: "CueX Billiards — Admin POS",
+  description: "Table sessions, orders and reports for CueX Billiards.",
   // Links the hub's (PointSystem_AkoATP) manifest — this zone has none of its
   // own. Origin-absolute, not basePath-relative: Next passes `manifest`
   // through verbatim with no basePath resolution, so this must stay

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { LayoutGrid, Coffee, BarChart3, Users, Settings, LogOut, ChevronLeft, Database, Grid2x2, ScrollText, MoreHorizontal, User, Tag, Star } from "lucide-react";
 import type { ReactNode } from "react";
@@ -81,10 +82,20 @@ export function AppShell({
     <div className="flex min-h-screen">
       {/* Desktop sidebar */}
       <aside className="hidden md:flex w-[250px] flex-none bg-card border-r border-border flex-col p-3.5 sticky top-0 h-screen">
-        <div className="px-2.5 pt-1.5 pb-4.5">
-          <div className="text-[17px] font-bold leading-tight">{businessName}</div>
-          <div className="text-[11px] tracking-[0.12em] uppercase text-muted-foreground font-semibold mt-0.5">
-            {t("brandTag")}
+        <div className="px-2.5 pt-1.5 pb-4.5 flex items-center gap-2.5">
+          <Image
+            src="/cuex/icon.jpg"
+            alt=""
+            width={40}
+            height={40}
+            unoptimized
+            className="size-10 flex-none rounded-lg"
+          />
+          <div className="min-w-0">
+            <div className="text-[17px] font-bold leading-tight">{businessName}</div>
+            <div className="text-[11px] tracking-[0.12em] uppercase text-muted-foreground font-semibold mt-0.5">
+              {t("brandTag")}
+            </div>
           </div>
         </div>
         <nav className="flex flex-col gap-0.5">
@@ -181,7 +192,17 @@ export function AppShell({
           )}
           <div className="min-w-0 flex-1">
             <div className="text-[17px] font-bold truncate">{pageTitle}</div>
-            <div className="md:hidden text-[11.5px] text-muted-foreground truncate">{businessName}</div>
+            <div className="md:hidden flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+              <Image
+                src="/cuex/icon.jpg"
+                alt=""
+                width={16}
+                height={16}
+                unoptimized
+                className="size-4 flex-none rounded-[4px]"
+              />
+              <span className="truncate">{businessName}</span>
+            </div>
           </div>
           <div className="md:hidden">
             <LangToggleButton variant="compact" />

@@ -32,4 +32,4 @@ join (values
 ) as v(cat_name, name_en, name_my, price, stock_qty, low_stock_threshold)
 on v.cat_name = c.name_en;
 
-update app_settings set business_name = 'MyaThida Billiards' where id = true;
+update app_settings set business_name = 'CueX Billiards' where id = true;

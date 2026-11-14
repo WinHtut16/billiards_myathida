@@ -12,7 +12,7 @@ export const getSettings = cache(async (): Promise<AppSettings> => {
     // Falls back to sane defaults so a not-yet-configured DB doesn't crash the login screen.
     return {
       id: true,
-      business_name: "MyaThida Billiard & Snooker Club",
+      business_name: "CueX Billiards",
       currency: "MMK",
       hourly_rate: 5000,
       min_minutes: 30,

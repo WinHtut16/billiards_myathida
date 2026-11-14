@@ -20,7 +20,7 @@ create table pool_tables (
 
 create table app_settings (
   id boolean primary key default true check (id),
-  business_name text not null default 'MyaThida Billiards',
+  business_name text not null default 'CueX Billiards',
   currency text not null default 'MMK',
   hourly_rate integer not null default 5000,
   min_minutes integer not null default 30,
