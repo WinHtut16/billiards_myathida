@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SessionDetailModal } from "@/components/reports/SessionDetailModal";
 import { MonthYearSelect } from "@/components/reports/MonthYearSelect";
+import { isCounterSale, sessionPlaceName } from "@/lib/session/counter";
+import { fill } from "@/lib/i18n/fill";
 import type { Range } from "@/lib/reports/range";
 import type { AppSettings, MenuItem, OrderItem, PaymentMethod, PoolTable, Session } from "@/lib/types/database";
 import type { DictKey } from "@/lib/i18n/dictionary";
@@ -64,7 +66,7 @@ export function SessionHistoryPage({
   const q = query.toLowerCase();
   const filtered = rows.filter((s) => {
     if (!q) return true;
-    const tn = (tableName.get(s.table_id) ?? "").toLowerCase();
+    const tn = sessionPlaceName(s, tableName, t("cs_title")).toLowerCase();
     const method = s.payment_method ? t(METHOD_LABEL_KEY[s.payment_method]).toLowerCase() : "";
     const opener = (adminNames[s.opened_by] ?? "").toLowerCase();
     return tn.includes(q) || method.includes(q) || opener.includes(q);
@@ -133,7 +135,7 @@ export function SessionHistoryPage({
                 className="flex items-center gap-3 p-3.5 px-4 border-b border-border last:border-b-0 text-left cursor-pointer hover:bg-muted/50"
               >
                 <div className="flex-1 min-w-0">
-                  <div className="text-[13.5px] font-semibold">{tableName.get(s.table_id)}</div>
+                  <div className="text-[13.5px] font-semibold">{sessionPlaceName(s, tableName, t("cs_title"))}</div>
                   <div className="text-[11.5px] text-muted-foreground">
                     {s.paid_at &&
                       new Date(s.paid_at).toLocaleString("en-GB", {
@@ -142,7 +144,11 @@ export function SessionHistoryPage({
                         hour: "2-digit",
                         minute: "2-digit",
                       })}{" "}
-                    · {s.billed_minutes} {t("min_short")} · {adminNames[s.opened_by] ?? "—"}
+                    ·{" "}
+                    {isCounterSale(s)
+                      ? fill(t("cs_items_count"), { n: s.order_items.reduce((a, l) => a + l.qty, 0) })
+                      : `${s.billed_minutes} ${t("min_short")}`}{" "}
+                    · {adminNames[s.opened_by] ?? "—"}
                   </div>
                 </div>
                 {s.void_reason && (
@@ -172,7 +178,7 @@ export function SessionHistoryPage({
           open={!!detailTarget}
           onOpenChange={(open) => !open && setDetailTarget(null)}
           session={detailTarget}
-          tableName={tableName.get(detailTarget.table_id) ?? ""}
+          tableName={sessionPlaceName(detailTarget, tableName, t("cs_title"))}
           openedByName={adminNames[detailTarget.opened_by] ?? "—"}
           closedByName={detailTarget.closed_by ? adminNames[detailTarget.closed_by] ?? "—" : "—"}
           voidedByName={detailTarget.voided_by ? adminNames[detailTarget.voided_by] ?? "—" : undefined}

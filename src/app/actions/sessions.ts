@@ -120,6 +120,41 @@ export async function recordSession(input: {
     : { total };
 }
 
+/**
+ * Drinks/snacks sold to someone who is not playing: a closed session with no
+ * table and no time, through billiards.record_counter_sale. Only ids and
+ * quantities are sent; the database prices the lines and takes the stock.
+ * No customer and no payment method (client decision).
+ */
+export async function recordCounterSale(input: {
+  items: { menuItemId: string; qty: number }[];
+  label?: string | null;
+}): Promise<ActionResult & { total?: number }> {
+  const guard = await requireActiveAdmin();
+  if (guard.error) return guard;
+  const items = input.items.filter((i) => Number.isInteger(i.qty) && i.qty > 0);
+  if (items.length === 0) return { error: "Add at least one item." };
+
+  const supabase = await createClient();
+  const { data: id, error } = await supabase.rpc("record_counter_sale", {
+    p_items: items,
+    p_label: input.label?.trim() || null,
+  });
+  if (error) {
+    if (error.code === "PGRST202" || error.code === "42883") {
+      return { error: "This needs the latest database update (billiards-counter-sale-migration.sql). Ask the owner to run it." };
+    }
+    return { error: error.message };
+  }
+
+  const { data: row } = await supabase.from("sessions").select("total").eq("id", id).single();
+  revalidatePath("/dashboard");
+  revalidatePath("/reports");
+  revalidatePath("/reports/history");
+  revalidatePath("/menu");
+  return { total: row?.total ?? undefined };
+}
+
 /** Points a closed or typed-in session gave its customer, for the toast. */
 export type Earned = { points: number; customerName: string };
 

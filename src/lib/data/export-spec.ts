@@ -72,7 +72,8 @@ export const SPECS: AnySpec[] = [
       { key: "started_at", header: "Started", width: 24 },
       { key: "ended_at", header: "Ended", width: 24 },
       { key: "status", header: "Status", width: 12 },
-      { key: "table_id", header: "Table ID", width: 38 },
+      // Blank table = a counter sale (drinks/snacks, no table).
+      { key: "table_id", header: "Table ID (blank = counter sale)", width: 38 },
       { key: "billed_minutes", header: "Billed Minutes", width: 15 },
       { key: "waived_minutes", header: "Waived Minutes", width: 15 },
       { key: "time_charge", header: "Time Charge", width: 13 },

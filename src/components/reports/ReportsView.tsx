@@ -18,6 +18,8 @@ import { useLang } from "@/lib/i18n/LanguageProvider";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { bucketByDate, bucketByHour } from "@/lib/reports/trend";
+import { isCounterSale, sessionPlaceName } from "@/lib/session/counter";
+import { fill } from "@/lib/i18n/fill";
 import { MonthYearSelect } from "@/components/reports/MonthYearSelect";
 import { ChartTooltip } from "@/components/reports/ChartTooltip";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -81,7 +83,13 @@ export function ReportsView({
   const totalRev = sessions.reduce((a, s) => a + (s.total ?? 0), 0);
   const timeRev = sessions.reduce((a, s) => a + (s.time_charge ?? 0), 0);
   const fbRev = sessions.reduce((a, s) => a + (s.food_total ?? 0), 0);
-  const avg = sessions.length ? Math.round(totalRev / sessions.length) : 0;
+  // Counter sales (no table) count toward revenue but not toward the session
+  // count or the average per session (client decision): small snack sales
+  // would otherwise pull the average down.
+  const tableSessions = sessions.filter((s) => !isCounterSale(s));
+  const counterCount = sessions.length - tableSessions.length;
+  const tableRev = tableSessions.reduce((a, s) => a + (s.total ?? 0), 0);
+  const avg = tableSessions.length ? Math.round(tableRev / tableSessions.length) : 0;
   const timePct = totalRev ? Math.round((timeRev / totalRev) * 100) : 0;
   const fbPct = totalRev ? Math.round((fbRev / totalRev) * 100) : 0;
 
@@ -105,7 +113,8 @@ export function ReportsView({
   const paymentGrandTotal = Object.values(paymentTotals).reduce((a, b) => a + b, 0);
 
   const utilMap = new Map<string, { min: number; rev: number }>();
-  for (const s of sessions) {
+  for (const s of tableSessions) {
+    if (s.table_id === null) continue;
     const entry = utilMap.get(s.table_id) ?? { min: 0, rev: 0 };
     entry.min += s.billed_minutes ?? 0;
     entry.rev += s.total ?? 0;
@@ -137,7 +146,7 @@ export function ReportsView({
   const history = sessions
     .filter((s) => {
       if (!q) return true;
-      const tn = (tableName.get(s.table_id) ?? "").toLowerCase();
+      const tn = sessionPlaceName(s, tableName, t("cs_title")).toLowerCase();
       const method = s.payment_method ? t(METHOD_LABEL_KEY[s.payment_method]).toLowerCase() : "";
       return tn.includes(q) || method.includes(q);
     })
@@ -198,6 +207,12 @@ export function ReportsView({
             <div className="text-[12.5px] text-muted-foreground">{t("rep_sessions")}</div>
             <div className="text-[26px] font-bold font-mono mt-1">{allTime.sessions}</div>
           </div>
+          {allTime.counterSales > 0 && (
+            <div className="bg-card border border-border rounded-[14px] p-4 px-4.5">
+              <div className="text-[12.5px] text-muted-foreground">{t("rep_counter_sales")}</div>
+              <div className="text-[26px] font-bold font-mono mt-1">{allTime.counterSales}</div>
+            </div>
+          )}
           <div className="bg-card border border-border rounded-[14px] p-4 px-4.5">
             <div className="text-[12.5px] text-muted-foreground">{t("rep_avg")}</div>
             <div className="text-[26px] font-bold font-mono mt-1">{formatMoney(allTime.avgPerSession, lang)}</div>
@@ -218,8 +233,14 @@ export function ReportsView({
           </div>
           <div className="bg-card border border-border rounded-[14px] p-4 px-4.5">
             <div className="text-[12.5px] text-muted-foreground">{t("rep_sessions")}</div>
-            <div className="text-[22px] font-bold font-mono mt-1">{sessions.length}</div>
+            <div className="text-[22px] font-bold font-mono mt-1">{tableSessions.length}</div>
           </div>
+          {counterCount > 0 && (
+            <div className="bg-card border border-border rounded-[14px] p-4 px-4.5">
+              <div className="text-[12.5px] text-muted-foreground">{t("rep_counter_sales")}</div>
+              <div className="text-[22px] font-bold font-mono mt-1">{counterCount}</div>
+            </div>
+          )}
           <div className="bg-card border border-border rounded-[14px] p-4 px-4.5">
             <div className="text-[12.5px] text-muted-foreground">{t("rep_avg")}</div>
             <div className="text-[22px] font-bold font-mono mt-1">{formatMoney(avg, lang)}</div>
@@ -410,7 +431,7 @@ export function ReportsView({
             {history.map((s) => (
               <div key={s.id} className="flex items-center gap-2.5 py-2.5 border-b border-border">
                 <div className="flex-1 min-w-0">
-                  <div className="text-[13.5px] font-semibold">{tableName.get(s.table_id)}</div>
+                  <div className="text-[13.5px] font-semibold">{sessionPlaceName(s, tableName, t("cs_title"))}</div>
                   <div className="text-[11.5px] text-muted-foreground">
                     {s.paid_at &&
                       new Date(s.paid_at).toLocaleString("en-GB", {
@@ -419,7 +440,10 @@ export function ReportsView({
                         hour: "2-digit",
                         minute: "2-digit",
                       })}{" "}
-                    · {s.billed_minutes} {t("min_short")}
+                    ·{" "}
+                    {isCounterSale(s)
+                      ? fill(t("cs_items_count"), { n: s.order_items.reduce((a, l) => a + l.qty, 0) })
+                      : `${s.billed_minutes} ${t("min_short")}`}
                   </div>
                 </div>
                 {s.void_reason && (

@@ -97,7 +97,10 @@ export async function getRevenueSince(from?: string): Promise<number> {
 
 export interface AllTimeSummary {
   revenue: number;
+  /** Table sessions only. Counter sales are counted in `counterSales`. */
   sessions: number;
+  /** Drinks/snacks sales with no table (billiards-counter-sale-migration.sql). */
+  counterSales: number;
   avgPerSession: number;
   timeRevenue: number;
   foodRevenue: number;
@@ -125,10 +128,14 @@ export async function getAllTimeSummary(): Promise<AllTimeSummary> {
 
   const { data: viaRpc, error: rpcError } = await supabase.rpc("sessions_summary", {});
   if (!rpcError && viaRpc) {
+    // table_revenue arrives with billiards-counter-sale-migration.sql. Before
+    // that runs there are no counter sales, so revenue is the same number.
+    const tableRevenue = viaRpc.table_revenue ?? viaRpc.revenue;
     return {
       revenue: viaRpc.revenue,
       sessions: viaRpc.session_count,
-      avgPerSession: viaRpc.session_count ? Math.round(viaRpc.revenue / viaRpc.session_count) : 0,
+      counterSales: viaRpc.counter_count ?? 0,
+      avgPerSession: viaRpc.session_count ? Math.round(tableRevenue / viaRpc.session_count) : 0,
       timeRevenue: viaRpc.time_revenue,
       foodRevenue: viaRpc.food_revenue,
     };
@@ -149,11 +156,16 @@ export async function getAllTimeSummary(): Promise<AllTimeSummary> {
     );
   }
 
-  const rows = await fetchAllPages<{ total: number | null; time_charge: number | null; food_total: number | null }>(
+  const rows = await fetchAllPages<{
+    table_id: string | null;
+    total: number | null;
+    time_charge: number | null;
+    food_total: number | null;
+  }>(
     (from, to) =>
       supabase
         .from("sessions")
-        .select("total, time_charge, food_total")
+        .select("table_id, total, time_charge, food_total")
         .eq("status", "closed")
         .order("id")
         .range(from, to)
@@ -161,10 +173,13 @@ export async function getAllTimeSummary(): Promise<AllTimeSummary> {
   const revenue = rows.reduce((a, s) => a + (s.total ?? 0), 0);
   const timeRevenue = rows.reduce((a, s) => a + (s.time_charge ?? 0), 0);
   const foodRevenue = rows.reduce((a, s) => a + (s.food_total ?? 0), 0);
+  const tableRows = rows.filter((s) => s.table_id !== null);
+  const tableRevenue = tableRows.reduce((a, s) => a + (s.total ?? 0), 0);
   return {
     revenue,
-    sessions: rows.length,
-    avgPerSession: rows.length ? Math.round(revenue / rows.length) : 0,
+    sessions: tableRows.length,
+    counterSales: rows.length - tableRows.length,
+    avgPerSession: tableRows.length ? Math.round(tableRevenue / tableRows.length) : 0,
     timeRevenue,
     foodRevenue,
   };

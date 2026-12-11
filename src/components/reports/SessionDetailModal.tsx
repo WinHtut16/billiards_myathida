@@ -23,6 +23,7 @@ import {
   type FoodChange,
 } from "@/app/actions/sessions";
 import { cn } from "@/lib/utils";
+import { isCounterSale } from "@/lib/session/counter";
 import type { AppSettings, MenuItem, OrderItem, PaymentMethod, Session } from "@/lib/types/database";
 import type { DictKey } from "@/lib/i18n/dictionary";
 
@@ -126,6 +127,9 @@ export function SessionDetailModal({
   const [voidFood, setVoidFood] = useState(false);
 
   const isVoided = !!session.void_reason;
+  // Counter sale: no table, no time. Time fields and "fix the time" are
+  // hidden, and voiding one always returns its items to stock.
+  const isCounter = isCounterSale(session);
   const nameOf = (x: { name_en: string; name_my: string }) => (lang === "en" ? x.name_en : x.name_my);
 
   function switchMode(next: Mode) {
@@ -188,7 +192,7 @@ export function SessionDetailModal({
 
   function submitVoid() {
     startTransition(async () => {
-      const result = await voidClosedSessionTime(session.id, voidReason.trim(), voidFood);
+      const result = await voidClosedSessionTime(session.id, voidReason.trim(), isCounter || voidFood);
       if (result.error) {
         toast.error(result.error);
         return;
@@ -205,7 +209,7 @@ export function SessionDetailModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {tableName}
-            {session.is_recorded && (
+            {session.is_recorded && !isCounter && (
               <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
                 <ClipboardList size={11} />
                 {t("recorded_badge")}
@@ -275,21 +279,27 @@ export function SessionDetailModal({
           </div>
         )}
 
+        {isCounter && <div className="text-[12.5px] text-muted-foreground">{t("cs_no_time")}</div>}
+
         <div className="grid grid-cols-2 gap-3 bg-background rounded-xl p-3.5 px-4 text-[13px]">
-          <div>
-            <div className="text-muted-foreground text-[11.5px]">{t("sess_start")}</div>
-            <div className="font-semibold font-mono">{fmtTime(session.started_at)}</div>
-          </div>
-          <div>
-            <div className="text-muted-foreground text-[11.5px]">{t("sess_end")}</div>
-            <div className="font-semibold font-mono">{fmtTime(session.ended_at ?? session.paid_at)}</div>
-          </div>
-          <div>
-            <div className="text-muted-foreground text-[11.5px]">{t("billed_time")}</div>
-            <div className="font-semibold font-mono">
-              {session.billed_minutes ?? 0} {t("min_short")}
-            </div>
-          </div>
+          {!isCounter && (
+            <>
+              <div>
+                <div className="text-muted-foreground text-[11.5px]">{t("sess_start")}</div>
+                <div className="font-semibold font-mono">{fmtTime(session.started_at)}</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground text-[11.5px]">{t("sess_end")}</div>
+                <div className="font-semibold font-mono">{fmtTime(session.ended_at ?? session.paid_at)}</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground text-[11.5px]">{t("billed_time")}</div>
+                <div className="font-semibold font-mono">
+                  {session.billed_minutes ?? 0} {t("min_short")}
+                </div>
+              </div>
+            </>
+          )}
           {session.waived_minutes > 0 && (
             <div>
               <div className="text-muted-foreground text-[11.5px]">{t("waived")}</div>
@@ -381,10 +391,12 @@ export function SessionDetailModal({
         </div>
 
         <div className="border-t border-border pt-3 flex flex-col gap-1.5 text-[13px]">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">{t("time_charge")}</span>
-            <span className="font-semibold font-mono">{formatMoney(session.time_charge ?? 0, lang)}</span>
-          </div>
+          {!isCounter && (
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">{t("time_charge")}</span>
+              <span className="font-semibold font-mono">{formatMoney(session.time_charge ?? 0, lang)}</span>
+            </div>
+          )}
           <div className="flex justify-between">
             <span className="text-muted-foreground">{t("food_total")}</span>
             <span className="font-semibold font-mono">{formatMoney(session.food_total, lang)}</span>
@@ -407,9 +419,11 @@ export function SessionDetailModal({
 
         {!isVoided && (
           <div className="border-t border-border pt-3 flex flex-wrap gap-2">
-            <ModeButton active={mode === "time"} onClick={() => switchMode("time")}>
-              {t("correct_action")}
-            </ModeButton>
+            {!isCounter && (
+              <ModeButton active={mode === "time"} onClick={() => switchMode("time")}>
+                {t("correct_action")}
+              </ModeButton>
+            )}
             <ModeButton active={mode === "food"} onClick={() => switchMode("food")}>
               {t("edit_food")}
             </ModeButton>
@@ -421,7 +435,7 @@ export function SessionDetailModal({
           </div>
         )}
 
-        {mode === "time" && (
+        {mode === "time" && !isCounter && (
           <div className="flex flex-col gap-2">
             <label className="text-[12px] font-semibold text-foreground">{t("correct_minutes_label")}</label>
             <input
@@ -522,6 +536,7 @@ export function SessionDetailModal({
               rows={2}
               className="w-full rounded-lg border border-border bg-card p-2.5 text-[13px] outline-none resize-none"
             />
+            {!isCounter && (
             <label className="flex items-start gap-2 cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -531,6 +546,7 @@ export function SessionDetailModal({
               />
               <span className="text-[12.5px] text-foreground">{t("return_food")}</span>
             </label>
+            )}
             <Button
               variant="destructive"
               loading={pending}

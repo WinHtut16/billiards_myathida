@@ -11,6 +11,9 @@ import { formatMoney } from "@/lib/format";
 import { setTableState, startSession } from "@/app/actions/sessions";
 import { NEXT_STATE, TableCard } from "@/components/dashboard/TableCard";
 import { RecordSessionModal } from "@/components/dashboard/RecordSessionModal";
+import { CounterSaleModal } from "@/components/dashboard/CounterSaleModal";
+import { Button } from "@/components/ui/button";
+import { ShoppingBag } from "lucide-react";
 import type { AppSettings, MenuItem, OrderItem, PoolTable, Session } from "@/lib/types/database";
 
 type ActiveSession = Session & { order_items: OrderItem[] };
@@ -37,6 +40,7 @@ export function Dashboard({
   const [startingId, setStartingId] = useState<string | null>(null);
   const [stateBusyId, setStateBusyId] = useState<string | null>(null);
   const [recordFor, setRecordFor] = useState<string | null>(null);
+  const [counterOpen, setCounterOpen] = useState(false);
 
   useAutoRefresh();
 
@@ -45,7 +49,10 @@ export function Dashboard({
     return () => clearInterval(id);
   }, []);
 
-  const sessionByTable = new Map(activeSessions.map((s) => [s.table_id, s]));
+  // Active sessions always have a table; a counter sale is never active.
+  const sessionByTable = new Map(
+    activeSessions.filter((s) => s.table_id !== null).map((s) => [s.table_id as string, s])
+  );
   const activeCount = tables.filter((t) => sessionByTable.has(t.id)).length;
   const freeCount = tables.length - activeCount;
   const liveCurve = curveOf(tiers);
@@ -92,6 +99,10 @@ export function Dashboard({
           <span className="text-[12.5px] text-muted-foreground">{t("dash_today_rev")}</span>
           <span className="text-base font-bold font-mono text-primary">{formatMoney(todayRevenue, lang)}</span>
         </div>
+        <Button onClick={() => setCounterOpen(true)} className="h-auto py-3 px-4 w-full sm:w-auto">
+          <ShoppingBag size={16} />
+          {t("cs_button")}
+        </Button>
       </div>
 
       <div className="grid gap-3.5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(258px, 1fr))" }}>
@@ -134,6 +145,16 @@ export function Dashboard({
           busyTableIds={new Set(sessionByTable.keys())}
           settings={settings}
           tiers={tiers}
+          items={items}
+        />
+      )}
+
+      {counterOpen && (
+        <CounterSaleModal
+          open
+          onOpenChange={(open) => {
+            if (!open) setCounterOpen(false);
+          }}
           items={items}
         />
       )}

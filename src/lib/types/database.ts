@@ -67,7 +67,8 @@ export type MenuItem = {
 
 export type Session = {
   id: string;
-  table_id: string;
+  /** null = a counter sale (drinks/snacks, no table). See billiards-counter-sale-migration.sql. */
+  table_id: string | null;
   started_at: string;
   ended_at: string | null;
   status: SessionStatus;
@@ -188,6 +189,11 @@ export type Database = {
         Args: { p_table_id: string; p_minutes: number; p_items?: { menuItemId: string; qty: number }[]; p_label?: string | null };
         Returns: string;
       };
+      // billiards-counter-sale-migration.sql
+      record_counter_sale: {
+        Args: { p_items: { menuItemId: string; qty: number }[]; p_label?: string | null };
+        Returns: string;
+      };
       cancel_active_session: { Args: { p_session_id: string; p_reason: string }; Returns: void };
       edit_session_food: {
         Args: {
@@ -233,7 +239,16 @@ export type Database = {
       // against a column that hasn't been added yet.
       sessions_summary: {
         Args: { p_from?: string | null; p_to?: string | null };
-        Returns: { revenue: number; time_revenue: number; food_revenue: number; session_count: number };
+        // table_revenue / counter_count come with billiards-counter-sale-migration.sql;
+        // optional so the older function shape still type-checks.
+        Returns: {
+          revenue: number;
+          time_revenue: number;
+          food_revenue: number;
+          session_count: number;
+          table_revenue?: number;
+          counter_count?: number;
+        };
       };
       // Perf, supabase/migrations/0007_me_rpc.sql — NOT YET APPLIED to
       // production. Collapses (app)/layout.tsx's 3 parallel reads (admin row,
