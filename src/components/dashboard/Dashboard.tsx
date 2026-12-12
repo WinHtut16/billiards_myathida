@@ -96,7 +96,7 @@ export function Dashboard({
         </div>
         <div className="flex-1" />
         <div className="flex items-center gap-2 bg-secondary rounded-xl px-4 py-3">
-          <span className="text-[12.5px] text-muted-foreground">{t("dash_today_rev")}</span>
+          <span className="text-[12.5px] text-foreground">{t("dash_today_rev")}</span>
           <span className="text-base font-bold font-mono text-primary">{formatMoney(todayRevenue, lang)}</span>
         </div>
         <Button onClick={() => setCounterOpen(true)} className="h-auto py-3 px-4 w-full sm:w-auto">

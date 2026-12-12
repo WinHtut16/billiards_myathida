@@ -28,12 +28,13 @@ export function LangToggleButton({
     );
   }
 
+  // Only used in the navy sidebar, hence the sidebar tokens.
   if (variant === "block") {
     return (
       <button
         onClick={toggleLang}
         className={cn(
-          "flex items-center gap-2.5 rounded-[11px] border border-border bg-background px-3 py-2.5 text-[13.5px] font-semibold cursor-pointer w-full",
+          "flex items-center gap-2.5 rounded-[11px] border border-sidebar-border bg-sidebar-accent text-sidebar-foreground px-3 py-2.5 text-[13.5px] font-semibold cursor-pointer w-full outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
           className
         )}
       >

@@ -37,18 +37,22 @@ const METHOD_LABEL_KEY: Record<PaymentMethod, DictKey> = {
   other: "m_other",
 };
 
-// Re-stepped from the app's brand hues to pass the dataviz skill's categorical
+// Stepped near the CueX navy and gold (KBZPay blue and Wave yellow also match
+// the wallets' own colours) to pass the dataviz skill's categorical
 // validator (validate_palette.js) as a 4-way set — the raw --chart-1..5
 // tokens fail chroma/lightness bands at that size. Amounts are always
 // direct-labeled regardless, since n=4 makes that mandatory either way.
 const PM_COLORS: Record<PaymentMethod, string> = {
-  cash: "#268a56",
-  kbzpay: "#c69a3a",
-  wave: "#3a6ea5",
-  other: "#a0522d",
+  cash: "#14927f",
+  kbzpay: "#3d62b3",
+  wave: "#b98f2e",
+  other: "#7a4fa3",
 };
 
-const PRIMARY = "#2f6d4f";
+const PRIMARY = "var(--chart-1)";
+const GRID = "var(--border)";
+const TICK = "var(--muted-foreground)";
+const CURSOR = { fill: "var(--primary)", fillOpacity: 0.06 };
 
 export function ReportsView({
   range,
@@ -257,10 +261,10 @@ export function ReportsView({
         {trendData.length > 0 ? (
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={trendData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eef0ec" />
-              <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#6f7268" }} axisLine={false} tickLine={false} />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={GRID} />
+              <XAxis dataKey="label" tick={{ fontSize: 11, fill: TICK }} axisLine={false} tickLine={false} />
               <YAxis hide />
-              <Tooltip content={<ChartTooltip lang={lang} />} cursor={{ fill: "rgba(47,109,79,0.06)" }} />
+              <Tooltip content={<ChartTooltip lang={lang} />} cursor={CURSOR} />
               <Bar dataKey="revenue" name={t("grand_total")} fill={PRIMARY} radius={[4, 4, 0, 0]} maxBarSize={28} />
             </BarChart>
           </ResponsiveContainer>
@@ -274,16 +278,16 @@ export function ReportsView({
         {sessions.length > 0 ? (
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={hourData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eef0ec" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={GRID} />
               <XAxis
                 dataKey="label"
                 interval={2}
-                tick={{ fontSize: 10.5, fill: "#6f7268" }}
+                tick={{ fontSize: 10.5, fill: TICK }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis hide />
-              <Tooltip content={<ChartTooltip lang={lang} />} cursor={{ fill: "rgba(47,109,79,0.06)" }} />
+              <Tooltip content={<ChartTooltip lang={lang} />} cursor={CURSOR} />
               <Bar dataKey="revenue" name={t("grand_total")} fill={PRIMARY} radius={[3, 3, 0, 0]} maxBarSize={14} />
             </BarChart>
           </ResponsiveContainer>
@@ -307,7 +311,7 @@ export function ReportsView({
             <span className="font-semibold font-mono">{formatMoney(fbRev, lang)}</span>
           </div>
           <div className="h-2.5 bg-muted rounded-md overflow-hidden">
-            <div className="h-full rounded-md" style={{ width: `${fbPct}%`, background: "#c69a3a" }} />
+            <div className="h-full rounded-md" style={{ width: `${fbPct}%`, background: "var(--chart-2)" }} />
           </div>
           {waivedMinutes > 0 && (
             <div className="flex justify-between text-[12px] mt-3.5 pt-3 border-t border-border text-muted-foreground">
@@ -398,7 +402,7 @@ export function ReportsView({
                   axisLine={false}
                   tickLine={false}
                 />
-                <Tooltip content={<ChartTooltip lang={lang} />} cursor={{ fill: "rgba(47,109,79,0.06)" }} />
+                <Tooltip content={<ChartTooltip lang={lang} />} cursor={CURSOR} />
                 <Bar dataKey="rev" name={t("grand_total")} fill={PRIMARY} radius={[0, 4, 4, 0]} maxBarSize={16}>
                   <LabelList
                     dataKey="qty"

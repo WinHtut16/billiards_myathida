@@ -46,10 +46,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // Oxblood, matching this app's accent in PointSystem_AkoATP/lib/apps.ts.
-  // Literal because next/head's themeColor meta can't reference a CSS var —
-  // was still the pre-rebrand green (#2f6d4f) until now.
-  themeColor: "#8a3324",
+  // CueX navy, matching this app's accent in PointSystem_AkoATP/lib/apps.ts.
+  // Literal because next/head's themeColor meta can't reference a CSS var.
+  themeColor: "#202b47",
 };
 
 export default async function RootLayout({

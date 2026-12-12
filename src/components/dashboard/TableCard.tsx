@@ -30,7 +30,7 @@ const STATE_ARIA: Record<TableState, DictKey> = {
   occupied: "state_mark_occupied",
 };
 const STATE_CHIP: Record<TableState, string> = {
-  free: "bg-muted text-muted-foreground",
+  free: "bg-muted text-foreground",
   reserved: "bg-warning-foreground text-warning",
   occupied: "bg-secondary text-primary",
 };
@@ -70,7 +70,7 @@ export function TableCard({
     <div
       className={cn(
         "border border-border rounded-2xl bg-card p-[18px] flex flex-col gap-3",
-        isActive && "shadow-[0_1px_3px_rgba(35,74,56,0.08)]",
+        isActive && "shadow-sm",
         !isActive && state === "reserved" && "border-warning/40",
         !isActive && state === "occupied" && "border-primary/40"
       )}
@@ -83,8 +83,8 @@ export function TableCard({
           )}
         </div>
         {isActive ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold bg-secondary text-primary">
-            <span className="w-[7px] h-[7px] rounded-full bg-primary animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold bg-brand-deep text-white">
+            <span className="w-[7px] h-[7px] rounded-full bg-brand-gold animate-pulse" />
             {t("status_active")}
           </span>
         ) : (
@@ -119,7 +119,7 @@ export function TableCard({
               <div className="text-base font-bold font-mono text-primary">{estimate}</div>
             </div>
             {orderCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 bg-warning-foreground text-warning rounded-full px-2.5 py-1 text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 bg-muted text-foreground rounded-full px-2.5 py-1 text-xs font-semibold">
                 <Coffee size={13} />
                 {orderCount}
               </span>
@@ -147,7 +147,7 @@ export function TableCard({
         </Button>
       ) : (
         <>
-          <Button onClick={onStart} loading={starting} className="w-full h-auto py-3 shadow-[0_2px_8px_rgba(47,109,79,.22)]">
+          <Button onClick={onStart} loading={starting} className="w-full h-auto py-3">
             <Play size={18} />
             {t("start")}
           </Button>

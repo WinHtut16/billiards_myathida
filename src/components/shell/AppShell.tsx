@@ -81,7 +81,7 @@ export function AppShell({
   return (
     <div className="flex min-h-screen">
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex w-[250px] flex-none bg-card border-r border-border flex-col p-3.5 sticky top-0 h-screen">
+      <aside className="hidden md:flex w-[250px] flex-none bg-sidebar text-sidebar-foreground flex-col p-3.5 sticky top-0 h-screen">
         <div className="px-2.5 pt-1.5 pb-4.5 flex items-center gap-2.5">
           <Image
             src="/cuex/icon.jpg"
@@ -93,7 +93,7 @@ export function AppShell({
           />
           <div className="min-w-0">
             <div className="text-[17px] font-bold leading-tight">{businessName}</div>
-            <div className="text-[11px] tracking-[0.12em] uppercase text-muted-foreground font-semibold mt-0.5">
+            <div className="text-[11px] tracking-[0.12em] uppercase text-sidebar-muted font-semibold mt-0.5">
               {t("brandTag")}
             </div>
           </div>
@@ -112,11 +112,13 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 w-full text-left rounded-[11px] px-3 py-2.5 text-[14.5px] font-semibold",
-                  active ? "bg-secondary text-primary" : "text-foreground hover:bg-muted"
+                  "relative flex items-center gap-3 w-full text-left rounded-[11px] px-3 py-2.5 text-[14.5px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                  active
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:left-0 before:inset-y-2 before:w-[3px] before:rounded-full before:bg-brand-gold"
+                    : "text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-foreground"
                 )}
               >
-                <Icon size={20} className={active ? "text-primary" : "text-muted-foreground"} />
+                <Icon size={20} className={active ? "text-brand-gold" : undefined} />
                 <span>{t(item.labelKey)}</span>
                 {item.href === "/points" && pendingPoints ? <PendingBadge count={pendingPoints} /> : null}
               </Link>
@@ -141,7 +143,7 @@ export function AppShell({
         {role === "superadmin" && (
           <a
             href="/admin/audit?app=billiards"
-            className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] text-muted-foreground hover:bg-muted"
+            className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           >
             <ScrollText size={17} />
             {t("nav_audit")}
@@ -149,26 +151,26 @@ export function AppShell({
         )}
         <a
           href="/admin/apps"
-          className="flex items-center gap-2.5 px-2.5 py-2 mb-1 rounded-lg text-[13px] text-muted-foreground hover:bg-muted"
+          className="flex items-center gap-2.5 px-2.5 py-2 mb-1 rounded-lg text-[13px] text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
           <Grid2x2 size={17} />
           {t("nav_all_businesses")}
         </a>
         <LangToggleButton variant="block" className="mb-2.5" />
-        <div className="flex items-center gap-2.5 p-2.5 border-t border-border mt-0.5">
-          <Link prefetch={false} href="/account" className="flex items-center gap-2.5 min-w-0 flex-1">
-            <span className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[13px] font-semibold flex-none">
+        <div className="flex items-center gap-2.5 p-2.5 border-t border-sidebar-border mt-0.5">
+          <Link prefetch={false} href="/account" className="flex items-center gap-2.5 min-w-0 flex-1 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring">
+            <span className="w-9 h-9 rounded-full bg-brand-gold text-brand-gold-foreground flex items-center justify-center text-[13px] font-semibold flex-none">
               {initials(fullName)}
             </span>
             <div className="min-w-0 flex-1">
               <div className="text-[13.5px] font-semibold truncate">{fullName}</div>
-              <div className="text-[11.5px] text-muted-foreground">
+              <div className="text-[11.5px] text-sidebar-muted">
                 {role === "superadmin" ? t("adm_super") : t("adm_admin")}
               </div>
             </div>
           </Link>
           <form action={logout}>
-            <button title={t("logout")} className="bg-transparent border-none cursor-pointer text-muted-foreground p-1.5 inline-flex">
+            <button title={t("logout")} className="bg-transparent border-none cursor-pointer text-sidebar-muted hover:text-sidebar-foreground rounded-lg p-1.5 inline-flex outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring">
               <LogOut size={19} />
             </button>
           </form>
@@ -227,7 +229,7 @@ export function AppShell({
           language all live in the More sheet instead — see DESIGN.md's
           "max 5 tabs, 4 primary + More" rule. */}
       <nav
-        className="md:hidden fixed left-0 right-0 bottom-0 bg-card border-t border-border flex z-[var(--z-nav)] pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed left-0 right-0 bottom-0 bg-sidebar flex z-[var(--z-nav)] pb-[env(safe-area-inset-bottom)]"
         style={{ height: "var(--bottomnav-h)" }}
       >
         {NAV_ITEMS.map((item) => {
@@ -239,14 +241,14 @@ export function AppShell({
               key={item.href}
               href={item.href}
               className={cn(
-                "flex-1 flex flex-col items-center justify-center gap-0.5 border-none bg-transparent py-2",
-                active ? "text-primary" : "text-muted-foreground"
+                "flex-1 flex flex-col items-center justify-center gap-0.5 border-none bg-transparent py-2 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-inset",
+                active ? "text-brand-gold" : "text-sidebar-muted"
               )}
             >
               <span className="relative">
                 <Icon size={20} />
                 {item.href === "/points" && pendingPoints ? (
-                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-warning text-white text-[10px] font-bold leading-4 text-center">
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-brand-gold text-brand-gold-foreground text-[10px] font-bold leading-4 text-center">
                     {pendingPoints > 99 ? "99+" : pendingPoints}
                   </span>
                 ) : null}
@@ -259,8 +261,8 @@ export function AppShell({
           type="button"
           onClick={() => setMore(true)}
           className={cn(
-            "flex-1 flex flex-col items-center justify-center gap-0.5 border-none bg-transparent py-2",
-            more ? "text-primary" : "text-muted-foreground"
+            "flex-1 flex flex-col items-center justify-center gap-0.5 border-none bg-transparent py-2 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-inset",
+            more ? "text-brand-gold" : "text-sidebar-muted"
           )}
         >
           <MoreHorizontal size={20} />
@@ -336,11 +338,11 @@ export function AppShell({
   );
 }
 
-/** Amber count pill on the Points nav item (pending reward requests). */
+/** Gold count pill on the Points nav item (pending reward requests). */
 function PendingBadge({ count }: { count: number }) {
   return (
     <span
-      className="ml-auto min-w-[22px] rounded-full bg-warning-foreground px-1.5 py-px text-center text-[11px] font-bold text-warning"
+      className="ml-auto min-w-[22px] rounded-full bg-brand-gold px-1.5 py-px text-center text-[11px] font-bold text-brand-gold-foreground"
       aria-label={`${count} pending`}
     >
       {count > 99 ? "99+" : count}

@@ -192,7 +192,7 @@ export function SessionDetail({
             <div className="flex items-center justify-between">
               <div className="text-[17px] font-bold">{tableName}</div>
               <span className="inline-flex items-center gap-1.5 bg-white/15 rounded-full px-2.5 py-1 text-xs font-semibold">
-                <span className="w-[7px] h-[7px] rounded-full bg-[var(--color-success)] animate-pulse" />
+                <span className="w-[7px] h-[7px] rounded-full bg-brand-gold animate-pulse" />
                 {t("status_active")}
               </span>
             </div>
@@ -215,7 +215,7 @@ export function SessionDetail({
             </div>
             {inGrace && (
               <div className="mt-3 inline-flex items-center gap-1.5 bg-white/12 rounded-full px-2.5 py-1 text-[11.5px] font-semibold text-white/85">
-                <span className="w-[6px] h-[6px] rounded-full bg-[var(--color-success)]" />
+                <span className="w-[6px] h-[6px] rounded-full bg-brand-gold" />
                 {t("within_grace")}
               </div>
             )}
@@ -273,7 +273,7 @@ export function SessionDetail({
                       <span
                         className={cn(
                           "text-[11px] font-semibold font-mono px-1.5 py-0.5 rounded-md flex-none",
-                          out ? "bg-[var(--color-danger-soft)] text-destructive" : low ? "bg-warning-foreground text-warning" : "bg-secondary text-muted-foreground"
+                          out ? "bg-[var(--color-danger-soft)] text-destructive" : low ? "bg-warning-foreground text-warning" : "bg-secondary text-primary"
                         )}
                       >
                         {out ? t("out_of_stock") : stock}
@@ -351,7 +351,7 @@ export function SessionDetail({
             </div>
           </div>
 
-          <Button onClick={() => setCheckoutOpen(true)} className="w-full h-auto py-3.5 mt-4 shadow-[0_2px_8px_rgba(47,109,79,.25)]">
+          <Button onClick={() => setCheckoutOpen(true)} className="w-full h-auto py-3.5 mt-4">
             <Wallet size={18} />
             {t("checkout")}
           </Button>
