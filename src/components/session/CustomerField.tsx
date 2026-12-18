@@ -5,7 +5,7 @@ import { Star, UserRound, X } from "lucide-react";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { fill } from "@/lib/i18n/fill";
 import { setSessionCustomer } from "@/app/actions/sessions";
-import { maskPhone, type PointRule, type SessionCustomer } from "@/lib/points";
+import { maskPhone, pointsAreOn, type PointRule, type SessionCustomer } from "@/lib/points";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -22,13 +22,22 @@ export function CustomerField({
   sessionId,
   customer,
   pointRule,
+  remind = false,
+  initialPhone = "",
+  onDraftChange,
 }: {
   sessionId: string;
   customer: SessionCustomer | null;
   pointRule: PointRule | null;
+  /** Taking payment: point out that nobody has been added yet. */
+  remind?: boolean;
+  /** A number already typed on the session screen but not added. */
+  initialPhone?: string;
+  /** The number typed so far, so checkout can save one staff forgot to Add. */
+  onDraftChange?: (phone: string) => void;
 }) {
   const { t } = useLang();
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(initialPhone);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -41,13 +50,20 @@ export function CustomerField({
       }
       setError(null);
       setPhone("");
+      onDraftChange?.("");
     });
 
-  const on = !!pointRule && pointRule.isActive && pointRule.pointsPerBlock > 0;
+  const on = pointsAreOn(pointRule);
 
   return (
     <div className="bg-card border border-border rounded-2xl p-4.5">
       <div className="text-[15px] font-bold mb-3">{t("pts_customer")}</div>
+
+      {remind && on && !customer && (
+        <p className="rounded-xl bg-warning-foreground text-warning px-3.5 py-2.5 text-[12.5px] font-semibold mt-0 mb-2.5">
+          {t("pts_remind")}
+        </p>
+      )}
 
       {customer ? (
         <div className="flex items-center justify-between gap-2 border border-border rounded-xl px-3 py-2.5">
@@ -79,7 +95,10 @@ export function CustomerField({
             inputMode="tel"
             autoComplete="off"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              onDraftChange?.(e.target.value);
+            }}
             placeholder={t("pts_phone_ph")}
             aria-invalid={!!error}
             className="flex-1 min-w-0 font-mono"

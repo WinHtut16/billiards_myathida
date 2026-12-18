@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapPointRule, maskPhone, pointsFor } from "./points";
+import { mapPointRule, maskPhone, pointsFor, pointsAreOn, withinLateWindow } from "./points";
 
 const rule = { blockMinutes: 60, pointsPerBlock: 10, isActive: true };
 
@@ -37,5 +37,20 @@ describe("mapPointRule", () => {
 describe("maskPhone", () => {
   it("keeps the first two and last four digits", () => {
     expect(maskPhone("09777300011")).toBe("09•••••0011");
+  });
+});
+
+describe("late customers", () => {
+  const now = Date.parse("2026-12-18T10:00:00Z");
+  it("stay open for just under 7 days after the session", () => {
+    expect(withinLateWindow("2026-12-11T10:00:01Z", now)).toBe(true);
+    expect(withinLateWindow("2026-12-11T10:00:00Z", now)).toBe(false);
+    expect(withinLateWindow(null, now)).toBe(false);
+  });
+  it("need a rule that is on and worth something", () => {
+    expect(pointsAreOn({ blockMinutes: 60, pointsPerBlock: 5, isActive: true })).toBe(true);
+    expect(pointsAreOn({ blockMinutes: 60, pointsPerBlock: 0, isActive: true })).toBe(false);
+    expect(pointsAreOn({ blockMinutes: 60, pointsPerBlock: 5, isActive: false })).toBe(false);
+    expect(pointsAreOn(null)).toBe(false);
   });
 });

@@ -12,6 +12,7 @@ import { SessionDetailModal } from "@/components/reports/SessionDetailModal";
 import { MonthYearSelect } from "@/components/reports/MonthYearSelect";
 import { isCounterSale, sessionPlaceName } from "@/lib/session/counter";
 import { fill } from "@/lib/i18n/fill";
+import { pointsAreOn, withinLateWindow, type PointRule } from "@/lib/points";
 import type { Range } from "@/lib/reports/range";
 import type { AppSettings, MenuItem, OrderItem, PaymentMethod, PoolTable, Session } from "@/lib/types/database";
 import type { DictKey } from "@/lib/i18n/dictionary";
@@ -35,6 +36,8 @@ export function SessionHistoryPage({
   settings,
   items,
   isSuperadmin,
+  pointsReady,
+  pointRule,
 }: {
   range: Range;
   month?: number;
@@ -45,6 +48,8 @@ export function SessionHistoryPage({
   settings: AppSettings;
   items: MenuItem[];
   isSuperadmin?: boolean;
+  pointsReady: boolean;
+  pointRule: PointRule | null;
 }) {
   const { t, lang } = useLang();
   const router = useRouter();
@@ -150,6 +155,13 @@ export function SessionHistoryPage({
                       : `${s.billed_minutes} ${t("min_short")}`}{" "}
                     · {adminNames[s.opened_by] ?? "—"}
                   </div>
+                  {/* Only while any admin can still fix it from the receipt. */}
+                  {pointsReady && pointsAreOn(pointRule) && !s.customer_id && !s.void_reason && !isCounterSale(s) &&
+                    withinLateWindow(s.ended_at ?? s.paid_at) && (
+                      <span className="inline-block mt-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-warning-foreground text-warning">
+                        {t("pts_none")}
+                      </span>
+                    )}
                 </div>
                 {s.void_reason && (
                   <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-warning-foreground text-warning flex-none">
@@ -187,6 +199,8 @@ export function SessionHistoryPage({
           settings={settings}
           items={items}
           isSuperadmin={isSuperadmin}
+          pointsReady={pointsReady}
+          pointRule={pointRule}
           onVoided={handleUpdated}
           onCorrected={handleUpdated}
         />

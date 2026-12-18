@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ChevronRight, Search, Users } from "lucide-react";
+import { FindCustomer } from "@/components/points/FindCustomer";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { fill } from "@/lib/i18n/fill";
@@ -34,6 +35,8 @@ export function CustomersView({
 
   return (
     <div className="flex flex-col gap-4">
+      <FindCustomer />
+
       <form method="get" className="relative max-w-[460px]">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <input

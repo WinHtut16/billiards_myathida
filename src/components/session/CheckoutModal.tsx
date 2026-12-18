@@ -14,7 +14,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/i18n/LanguageProvider";
 import { formatMoney } from "@/lib/format";
-import { checkoutSession } from "@/app/actions/sessions";
+import { checkoutSession, setSessionCustomer } from "@/app/actions/sessions";
+import { CustomerField } from "@/components/session/CustomerField";
+import { pointsAreOn, type PointRule, type SessionCustomer } from "@/lib/points";
 import type { PaymentMethod } from "@/lib/types/database";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +40,10 @@ export function CheckoutModal({
   waivableMin,
   waiveAmount,
   isStale,
+  customer,
+  pointRule,
+  phoneDraft,
+  onPhoneDraft,
   onPaid,
 }: {
   open: boolean;
@@ -51,6 +57,11 @@ export function CheckoutModal({
   waivableMin: number;
   waiveAmount: number;
   isStale?: boolean;
+  customer: SessionCustomer | null;
+  /** Null when points are not set up: the customer box is then left out. */
+  pointRule: PointRule | null;
+  phoneDraft: string;
+  onPhoneDraft: (phone: string) => void;
   onPaid: () => void;
 }) {
   const { t, lang } = useLang();
@@ -66,6 +77,17 @@ export function CheckoutModal({
 
   function confirm() {
     startTransition(async () => {
+      // A phone typed but never "Added" is a customer about to lose points:
+      // add them first. A wrong number stops here, before any money moves;
+      // clearing the box skips it.
+      if (phoneDraft.trim() && !customer) {
+        const attach = await setSessionCustomer(sessionId, phoneDraft);
+        if (attach.error) {
+          toast.error(attach.error);
+          return;
+        }
+        onPhoneDraft("");
+      }
       const result = await checkoutSession(sessionId, method, effectiveWaive ? 1 : 0);
       if (result.error) {
         toast.error(result.error);
@@ -83,7 +105,7 @@ export function CheckoutModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[420px]">
+      <DialogContent className="sm:max-w-[420px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("pay_title")}</DialogTitle>
           <DialogDescription>
@@ -141,6 +163,17 @@ export function CheckoutModal({
               −{formatMoney(waiveAmount, lang)}
             </span>
           </label>
+        )}
+
+        {pointsAreOn(pointRule) && (
+          <CustomerField
+            sessionId={sessionId}
+            customer={customer}
+            pointRule={pointRule}
+            remind
+            initialPhone={phoneDraft}
+            onDraftChange={onPhoneDraft}
+          />
         )}
 
         <div className="text-[13px] font-semibold text-foreground mt-1">{t("pay_method")}</div>

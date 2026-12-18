@@ -33,6 +33,22 @@ export function mapPointRule(raw: unknown): PointRule | null {
   return { blockMinutes: block, pointsPerBlock: per, isActive: Boolean(r.is_active) };
 }
 
+/** Is the points rule on and worth something? */
+export function pointsAreOn(rule: PointRule | null | undefined): boolean {
+  return !!rule && rule.isActive && rule.pointsPerBlock > 0;
+}
+
+/** How long any admin may add a missing customer to a finished session. */
+export const LATE_CUSTOMER_DAYS = 7;
+
+/**
+ * Is a finished session still open for admins to add its missing customer?
+ * Display only: billiards.set_session_customer() enforces the same 7 days.
+ */
+export function withinLateWindow(finishedAt: string | null, now: number = Date.now()): boolean {
+  return !!finishedAt && now - new Date(finishedAt).getTime() < LATE_CUSTOMER_DAYS * 86_400_000;
+}
+
 /** 09xxxxxxx shown as 09•••••1234 on shared screens. */
 export function maskPhone(phone: string): string {
   return phone.length > 6 ? `${phone.slice(0, 2)}•••••${phone.slice(-4)}` : phone;

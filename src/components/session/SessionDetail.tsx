@@ -57,6 +57,12 @@ export function SessionDetail({
   // round trip, not just the one tapped.
   const [, startTransition] = useTransition();
 
+  // A phone typed but not added yet, carried into the checkout box.
+  const [phoneDraft, setPhoneDraft] = useState("");
+  const customer = session.customer_id
+    ? { id: session.customer_id, name: session.customer_name ?? "", phone: session.customer_phone ?? "" }
+    : null;
+
   useAutoRefresh();
 
   useEffect(() => {
@@ -224,12 +230,9 @@ export function SessionDetail({
           {pointsReady && (
             <CustomerField
               sessionId={session.id}
-              customer={
-                session.customer_id
-                  ? { id: session.customer_id, name: session.customer_name ?? "", phone: session.customer_phone ?? "" }
-                  : null
-              }
+              customer={customer}
               pointRule={pointRule}
+              onDraftChange={setPhoneDraft}
             />
           )}
 
@@ -378,6 +381,10 @@ export function SessionDetail({
         waivableMin={bill.waivable_minutes}
         waiveAmount={bill.waive_amount}
         isStale={isStale}
+        customer={customer}
+        pointRule={pointsReady ? pointRule : null}
+        phoneDraft={phoneDraft}
+        onPhoneDraft={setPhoneDraft}
         onPaid={() => router.push("/dashboard")}
       />
       <CancelSessionDialog

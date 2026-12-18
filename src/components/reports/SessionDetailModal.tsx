@@ -22,6 +22,8 @@ import {
   editSessionFood,
   type FoodChange,
 } from "@/app/actions/sessions";
+import { LateCustomer } from "@/components/reports/LateCustomer";
+import type { PointRule } from "@/lib/points";
 import { cn } from "@/lib/utils";
 import { isCounterSale } from "@/lib/session/counter";
 import type { AppSettings, MenuItem, OrderItem, PaymentMethod, Session } from "@/lib/types/database";
@@ -86,6 +88,8 @@ export function SessionDetailModal({
   settings,
   items,
   isSuperadmin,
+  pointsReady,
+  pointRule,
   onVoided,
   onCorrected,
 }: {
@@ -101,6 +105,9 @@ export function SessionDetailModal({
   settings: AppSettings;
   items: MenuItem[];
   isSuperadmin?: boolean;
+  /** False until the points migrations have run: the customer part is hidden. */
+  pointsReady: boolean;
+  pointRule: PointRule | null;
   onVoided?: (session: Session) => void;
   onCorrected?: (session: Session & { order_items?: OrderItem[] }) => void;
 }) {
@@ -416,6 +423,15 @@ export function SessionDetailModal({
             <span className="font-mono">{session.id.slice(0, 8)}</span>
           </div>
         </div>
+
+        {!isVoided && !isCounter && pointsReady && mode === "none" && (
+          <LateCustomer
+            session={session}
+            isSuperadmin={!!isSuperadmin}
+            pointRule={pointRule}
+            onChanged={onCorrected}
+          />
+        )}
 
         {!isVoided && (
           <div className="border-t border-border pt-3 flex flex-wrap gap-2">

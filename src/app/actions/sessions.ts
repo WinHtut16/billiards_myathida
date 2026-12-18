@@ -181,6 +181,9 @@ export async function setSessionCustomer(
   }
 
   revalidatePath(`/session/${sessionId}`);
+  // Also used on finished sessions, from the history receipt.
+  revalidatePath("/reports", "layout");
+  revalidatePath("/points", "layout");
   return {
     customer: data.customer_id
       ? { id: data.customer_id, name: data.username ?? "", phone: data.phone ?? "" }
